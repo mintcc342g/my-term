@@ -31,7 +31,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 ## 업데이트
 
-프로젝트 코드가 바뀌었을 때 실행합니다. 업데이트는 brew 설치와 alias 설정을 건너뛰고 설치된 Claude Code·Codex 설정과 Claude HUD를 동기화합니다.
+프로젝트 코드가 바뀌었을 때 실행합니다. 업데이트는 brew 설치와 alias 설정을 건너뛰고 설치된 Claude Code·Codex 설정, Claude HUD, LazyVim 설정을 동기화합니다. LazyVim 설정에 변경이 있으면 기존 설정 디렉터리를 백업한 뒤 프로젝트의 설정 파일을 덮어씁니다.
 
 > ⚠️ `~/.claude/` 안의 `my-hooks/`, `my-collab/` 는 `cp -f` 로 덮어쓰기 때문에 직접 고친 내용은 사라집니다. `CLAUDE.md` 는 인스톨러가 관리하는 블록(`MYTERM:OPTIONAL:...`)만 갱신하고, 그 밖에 직접 쓴 내용은 보존합니다. (HUD `config.json` 과 Claude `settings.json` 은 사용자 변경분을 병합·보존합니다.)
 
@@ -56,7 +56,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 - **oh-my-zsh + zsh plugins** — syntax-highlighting, autosuggestions
 - **newro theme**
 - **각종 도구** — ripgrep, fd, bat, television, tmux, maccy, rectangle, postman, stats, fork, k9s, bun 등
-  Antigravity와 LazyVim을 체크박스로 선택. Antigravity는 짧은 실행 명령(symlink)을 등록합니다. LazyVim은 기존 Neovim 설정, 데이터, 상태, 캐시를 고유한 `.bak.*` 경로에 백업하고 공식 스타터를 설치합니다. 실행 명령은 `nvim`입니다.
+  Antigravity와 LazyVim을 체크박스로 선택. Antigravity는 짧은 실행 명령(symlink)을 등록합니다. LazyVim은 기존 Neovim 설정, 데이터, 상태, 캐시를 고유한 `.bak.*` 경로에 백업하고 공식 스타터를 설치한 뒤 프로젝트의 `app-configs/nvim/lua/` 설정을 적용합니다. 실행 명령은 `nvim`입니다.
 - **Git SSH keys (multi-account)** — 디렉토리별로 GitHub 계정 키를 자동 분기 ([자세히](#git-ssh-키-다중-계정))
 - **언어 관리 도구** — asdf의 Golang·Java 플러그인과 pyenv + pyenv-virtualenv를 체크박스로 선택합니다. asdf로 언어를 설치한 뒤에는 해당 언어의 `.zprofile` 환경 설정 주석을 해제하세요.
 - **AI tools** — AI 코딩 에이전트(Claude Code, Codex, OpenCode), 터미널 멀티플렉서(Herdr), 지식 관리(Obsidian + 위키 도구)를 체크박스로 선택합니다.
@@ -222,7 +222,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 ## Update
 
-Update syncs the installed Claude Code and Codex settings and the Claude HUD. It skips package installation and alias setup.
+Update syncs the installed Claude Code and Codex settings, Claude HUD, and LazyVim settings. When LazyVim configuration changes, Update backs up the configuration directory before replacing the files managed by the project. It skips package installation and alias setup.
 
 > ⚠️ Inside `~/.claude/`, `my-hooks/` and `my-collab/` are overwritten with `cp -f`, so any manual edits there are lost. For `CLAUDE.md`, only the installer-managed blocks (`MYTERM:OPTIONAL:...`) are refreshed — anything you wrote outside them is preserved. (The HUD `config.json` and Claude `settings.json` merge and preserve your changes.)
 
@@ -247,7 +247,7 @@ Each step auto-skips when its dependency isn't present.
 - **oh-my-zsh + zsh plugins** — syntax-highlighting, autosuggestions
 - **newro theme**
 - **Utilities** — ripgrep, fd, bat, television, tmux, maccy, rectangle, postman, stats, fork, k9s, bun, and more
-  choose Antigravity or LazyVim with checkboxes. Antigravity registers a short launch command (symlink). LazyVim backs up existing Neovim config, data, state, and cache to unique `.bak.*` paths and installs the official starter. Launch it with `nvim`.
+  choose Antigravity or LazyVim with checkboxes. Antigravity registers a short launch command (symlink). LazyVim backs up existing Neovim config, data, state, and cache to unique `.bak.*` paths and installs the official starter, then applies the Lua configuration from `app-configs/nvim/lua/`. Launch it with `nvim`.
 - **Git SSH keys (multi-account)** — auto-routes GitHub account keys per directory ([details](#git-ssh-keys-multi-account))
 - **Language version managers** — select asdf’s Golang and Java plugins and pyenv + pyenv-virtualenv with checkboxes. After installing a language with asdf, uncomment its environment setup in `.zprofile`.
 - **AI tools** — choose AI coding agents (Claude Code, Codex, OpenCode), a terminal multiplexer (Herdr), and knowledge management tools (Obsidian + wiki tooling) with checkboxes.
@@ -413,7 +413,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 ## アップデート
 
-プロジェクトのコードを更新したら実行します。パッケージのインストールとエイリアス設定を省略し、インストール済みの Claude Code・Codex の設定と Claude の HUD を同期します。
+プロジェクトのコードを更新したら実行します。パッケージのインストールとエイリアス設定を省略し、インストール済みの Claude Code・Codex の設定、Claude の HUD、LazyVim の設定を同期します。LazyVim の設定に変更がある場合は、既存の設定ディレクトリをバックアップしてからプロジェクトで管理するファイルを上書きします。
 
 > ⚠️ `~/.claude/` の中の `my-hooks/`、`my-collab/` は `cp -f` で上書きするので、自分で直した内容は消えます。`CLAUDE.md` はインストーラーが管理するブロック（`MYTERM:OPTIONAL:...`）だけを更新し、それ以外に自分で書いた内容はそのまま残します。（HUD の `config.json` と Claude の `settings.json` はユーザーの変更分をマージして残します。）
 
@@ -438,7 +438,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 - **oh-my-zsh + zsh plugins** — syntax-highlighting, autosuggestions
 - **newro theme**
 - **各種ツール** — ripgrep, fd, bat, television, tmux, maccy, rectangle, postman, stats, fork, k9s, bun など
-  Antigravity と LazyVim をチェックボックスで選択できます。Antigravity は短い起動コマンド（symlink）を登録します。LazyVim は既存の Neovim の設定、データ、状態、キャッシュをそれぞれ固有の `.bak.*` パスにバックアップしてから公式スターターをインストールします。`nvim` で起動します。
+  Antigravity と LazyVim をチェックボックスで選択できます。Antigravity は短い起動コマンド（symlink）を登録します。LazyVim は既存の Neovim の設定、データ、状態、キャッシュをそれぞれ固有の `.bak.*` パスにバックアップしてから公式スターターをインストールした後、プロジェクトの `app-configs/nvim/lua/` にある設定を適用します。`nvim` で起動します。
 - **Git SSH keys (multi-account)** — ディレクトリごとに GitHub アカウントのキーを自動で振り分け（[詳しく](#ja-git-ssh-keys)）
 - **言語バージョン管理ツール** — asdf の Golang・Java プラグインと pyenv + pyenv-virtualenv をチェックボックスで選択します。asdf で言語をインストールしたあと、`.zprofile` でその言語の環境設定のコメントを外してください。
 - **AI tools** — AI コーディングエージェント（Claude Code、Codex、OpenCode）、ターミナルマルチプレクサ（Herdr）、ナレッジ管理（Obsidian と Wiki ツール）をチェックボックスで選択できます。

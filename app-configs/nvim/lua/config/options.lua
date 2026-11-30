@@ -1,0 +1,15 @@
+vim.opt.clipboard = "unnamedplus"
+
+-- 보이지 않는 공백 표시
+vim.opt.list = true
+
+-- 저장 시 자동 포매터(Ruff 등)가 빈 줄을 지우는 동작 비활성화
+vim.g.autoformat = false
+
+-- 파일 끝 빈 줄/공백 자동 제거(trim_newlines) 방지
+vim.opt.fixendofline = false
+vim.opt.relativenumber = false
+
+vim.opt.keymodel:append({ "startsel", "stopsel" })
+vim.opt.selectmode:append("key")
+vim.opt.whichwrap:append("<,>,[,]")

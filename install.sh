@@ -95,7 +95,11 @@ while true; do
 
   case "$action" in
     install)      last_action="install" ; run_install_interactive ; break ;;
-    update)       last_action="update"  ; update_ai_tools ; break ;;
+    update)
+      last_action="update"
+      _deploy_lazyvim_config update
+      update_ai_tools
+      break ;;
     delete)       delete_ai_tools ; last_action="${DELETE_LAST_ACTION:-delete}" ; break ;;
     hud-config)
       last_action="hud-config"

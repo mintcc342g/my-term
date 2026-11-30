@@ -2,19 +2,31 @@
 # installers/ides.sh — IDE installers (Antigravity, LazyVim)
 # source'd by install.sh
 
-_install_lazyvim() (
-  local app_name="${NVIM_APPNAME:-nvim}"
-  local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/$app_name"
-  local -a existing_paths=(
-    "$config_dir"
-    "${XDG_DATA_HOME:-$HOME/.local/share}/$app_name"
-    "${XDG_STATE_HOME:-$HOME/.local/state}/$app_name"
-    "${XDG_CACHE_HOME:-$HOME/.cache}/$app_name"
-  )
+_install_lazyvim() {
   log_step "Installing LazyVim…"
   if ! brew install --formula neovim tree-sitter-cli ripgrep fd lazygit node; then
     log_fail "LazyVim dependencies could not be installed."
     return 1
+  fi
+  _deploy_lazyvim_config install
+}
+
+_deploy_lazyvim_config() (
+  local mode="$1"
+  local app_name="${NVIM_APPNAME:-nvim}"
+  local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/$app_name"
+  local -a existing_paths=("$config_dir")
+  if [ "$mode" = update ]; then
+    if [ ! -f "$config_dir/lazyvim.json" ] ||
+       ! rg -q -F 'LazyVim/LazyVim' "$config_dir/lua/config/lazy.lua"; then
+      return 0
+    fi
+  else
+    existing_paths+=(
+      "${XDG_DATA_HOME:-$HOME/.local/share}/$app_name"
+      "${XDG_STATE_HOME:-$HOME/.local/state}/$app_name"
+      "${XDG_CACHE_HOME:-$HOME/.cache}/$app_name"
+    )
   fi
 
   local staging_dir
@@ -24,11 +36,24 @@ _install_lazyvim() (
     return 1
   fi
   trap 'rm -rf -- "$staging_dir"' EXIT
-  local starter_dir="$staging_dir/starter"
-  if ! git clone --depth 1 https://github.com/LazyVim/starter.git "$starter_dir" ||
-     ! rm -rf -- "$starter_dir/.git"; then
+  local staged_config="$staging_dir/config"
+  if [ "$mode" = update ]; then
+    if ! mkdir "$staged_config" || ! cp -pR "$config_dir/." "$staged_config/"; then
+      log_fail "Could not stage the existing LazyVim configuration."
+      return 1
+    fi
+  elif ! git clone --depth 1 https://github.com/LazyVim/starter.git "$staged_config" ||
+       ! rm -rf -- "$staged_config/.git"; then
     log_fail "Could not prepare the LazyVim starter."
     return 1
+  fi
+  if ! rsync -a --checksum "$SCRIPT_DIR/app-configs/nvim/lua/" "$staged_config/lua/"; then
+    log_fail "Could not stage the bundled LazyVim configuration."
+    return 1
+  fi
+  if [ "$mode" = update ] && diff -qr "$config_dir" "$staged_config" >/dev/null 2>&1; then
+    log_done "LazyVim configuration is up to date."
+    return 0
   fi
 
   local timestamp path backup index failed=0
@@ -50,13 +75,13 @@ _install_lazyvim() (
 
   if [ "$failed" -eq 0 ] &&
      [[ ! -e "$config_dir" && ! -L "$config_dir" ]] &&
-     mv -n -- "$starter_dir" "$config_dir" &&
-     [ ! -d "$starter_dir" ]; then
-    log_done "LazyVim installed. Run nvim to start."
+     mv -n -- "$staged_config" "$config_dir" &&
+     [ ! -d "$staged_config" ]; then
+    log_done "LazyVim configuration applied. Open a new nvim session to use it."
     return 0
   fi
 
-  log_fail "Could not install the LazyVim starter at $config_dir"
+  log_fail "Could not apply the LazyVim configuration at $config_dir"
   for ((index=${#backups[@]}-1; index>=0; index--)); do
     path="${moved_paths[$index]}"
     backup="${backups[$index]}"
