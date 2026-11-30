@@ -6,3 +6,7 @@ vim.keymap.set("x", "<Tab>", ">gv", { desc = "Indent selection" })
 vim.keymap.set("x", "<S-Tab>", "<gv", { desc = "Outdent selection" })
 vim.keymap.set("s", "<Tab>", "<C-g>>gv<C-g>", { desc = "Indent selection" })
 vim.keymap.set("s", "<S-Tab>", "<C-g><gv<C-g>", { desc = "Outdent selection" })
+
+vim.keymap.set("n", "<leader>/", function()
+  Snacks.picker.grep({ cwd = LazyVim.root.git() })
+end, { desc = "Grep (Git Root)" })
