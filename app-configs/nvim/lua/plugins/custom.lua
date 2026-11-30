@@ -3,6 +3,17 @@ return {
   { import = "lazyvim.plugins.extras.lang.python" },
   { import = "lazyvim.plugins.extras.ui.treesitter-context" },
   {
+    "folke/snacks.nvim",
+    opts = {
+      picker = {
+        sources = {
+          explorer = { hidden = true },
+          files = { hidden = true },
+        },
+      },
+    },
+  },
+  {
     "nvim-treesitter/nvim-treesitter-context",
     opts = { mode = "topline", max_lines = 3 },
   },
