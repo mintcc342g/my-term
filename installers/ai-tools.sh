@@ -7,6 +7,16 @@ _sync_herdr_config() (
   local bundled="$SCRIPT_DIR/app-configs/herdr/config.toml"
   local staged existing=/dev/null result
 
+  if [ "${1:-install}" = update ]; then
+    if ! HERDR_CONFIG_PATH="$bundled" herdr config check ||
+       ! _install_app_config "$bundled" "$config"; then
+      log_fail "Could not update Herdr config: $config"
+      return 1
+    fi
+    log_done "Herdr config synced."
+    return 0
+  fi
+
   if [ -L "$config" ]; then
     log_step "Herdr config is a symlink — skipping $config."
     return 0
@@ -640,6 +650,10 @@ update_ai_tools() {
     fi
   else
     log_step "Codex not installed — skipping Codex config sync."
+  fi
+
+  if command -v herdr &>/dev/null; then
+    _sync_herdr_config update || return 1
   fi
 
   if [ -n "$wiki_path" ] && { command -v claude &>/dev/null || command -v codex &>/dev/null; }; then

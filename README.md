@@ -178,12 +178,61 @@ Rectangle, AltTab, Stats는 설치 후 각 앱의 설정에서 아래 파일을 
 
 ### Maccy
 
-설치 메뉴에서 Maccy를 선택하면 [저장된 설정](app-configs/maccy/preferences.json)을 `defaults write org.p0deje.Maccy`로 항목별로 적용합니다. Maccy를 다시 실행한 뒤 설정이 반영되지 않으면 아래대로 수동 설정해 주세요.
+Maccy를 열고 `⌘+,`를 누른 뒤, 아래 표대로 맞춰 주세요. 항목 이름은 Maccy 2.8.0 한국어 화면 기준입니다. macOS가 터미널의 설정 쓰기를 제한할 수 있어, 설치와 업데이트에서는 이 값을 자동으로 적용하지 않습니다.
 
-- **General** — Launch at login 켜기, 자동 업데이트 확인 끄기. Open `⌥⌘V`, Pin `⌥P`, Delete `⌥⌫`, Preview `⌃Space`. Fuzzy 검색과 Paste automatically를 켜고 Paste without formatting은 끕니다.
-- **Storage** — Files, Images, Text 모두 켜기. Size 200, Time of last copy.
-- **Appearance** — Menu icon, Top, 이미지 높이 40, 자동 미리보기 켜기, 지연 1500, Bold. Maccy 아이콘, 특수 기호, 검색창(Always), 제목, 색상 견본, 푸터를 켜고 최근 복사와 앱 아이콘 표시를 끕니다.
-- **Advanced** — Turn off는 끄고, Clear history on quit과 Clear the system clipboard too를 켭니다.
+#### 일반
+
+| 화면에 보이는 항목 | 설정할 값 |
+| --- | --- |
+| 자동으로 업데이트 확인 | 끄기 |
+| 열기 | `⌥⌘V` |
+| 핀 | `⌥P` |
+| 삭제 | `⌥⌫` |
+| 미리보기 | `⌃Space` |
+| 검색 | 퍼지 |
+| 자동으로 붙여넣기 | 켜기 |
+| 서식없이 붙여넣기 | 끄기 |
+
+#### 보관
+
+| 화면에 보이는 항목 | 설정할 값 |
+| --- | --- |
+| 저장 | 파일 · 이미지 · 텍스트 모두 체크 |
+| 크기 | 200 |
+| 정렬 기준 | 마지막 복사한 시간 |
+
+#### 모양
+
+| 화면에 보이는 항목 | 설정할 값 |
+| --- | --- |
+| 팝업 위치 | 메뉴 아이콘 |
+| 고정 위치 | 상단 |
+| 이미지 세로 높이 | 40 |
+| 미리보기를 자동으로 열기 | 켜기 |
+| 미리보기 지연 | 1500 ms |
+| 매칭된 항목 하이라이트 | 굵게 |
+| 특수 기호 표시 | 켜기 |
+| 메뉴 아이콘 표시 | 켜고 옆에서 Maccy 아이콘 선택 |
+| 메뉴 아이콘 옆에 최근 복사 표시 | 끄기 |
+| 검색 필드 표시 | 켜고 옆에서 **항상** 선택 |
+| 검색 필드 앞에 타이틀 표시 | 켜기 |
+| 애플리케이션 아이콘 표시 | 끄기 |
+| 16진수 색상 견본 표시 | 켜기 |
+| 푸터 표시 | 켜기 |
+
+#### 고급
+
+| 화면에 보이는 항목 | 설정할 값 |
+| --- | --- |
+| 끄기 | 체크 해제해 복사 기록을 켜 둡니다 |
+| 종료시 기록 지우기 | 켜기 |
+| 시스템 클립보드도 지우기 | 켜기 |
+
+Mac에 로그인할 때 Maccy도 실행하려면 **일반 → 로그인 시 실행**을 켜세요.
+
+**종료시 기록 지우기**를 켜면 Maccy를 종료할 때 고정하지 않은 기록을 지웁니다. **시스템 클립보드도 지우기**를 켜면 기록을 지울 때 현재 클립보드도 비웁니다.
+
+[저장소의 설정값 원본](app-configs/maccy/preferences.json)
 
 <br>
 
@@ -369,12 +418,61 @@ After installing Rectangle, AltTab, or Stats, import the corresponding file belo
 
 ### Maccy
 
-Selecting Maccy in the installer applies the [saved settings](app-configs/maccy/preferences.json) one key at a time using `defaults write org.p0deje.Maccy`. If the settings do not appear after restarting Maccy, apply them below.
+Open Maccy, press `⌘+,`, and use the tables below. The labels match the English settings in Maccy 2.8.0. macOS can restrict preference writes from the terminal, so the installer leaves these values for you to set.
 
-- **General** — Enable Launch at login and disable automatic update checks. Open `⌥⌘V`, Pin `⌥P`, Delete `⌥⌫`, Preview `⌃Space`. Use Fuzzy search, enable Paste automatically, and disable Paste without formatting.
-- **Storage** — Save Files, Images, and Text. Set Size to 200 and sort by Time of last copy.
-- **Appearance** — Menu icon, Top, image height 40, automatic preview with a 1500 delay, and Bold matches. Show the Maccy icon, special symbols, search field (Always), title, color swatch, and footer. Hide recent copy and application icons.
-- **Advanced** — Leave Turn off unchecked. Enable Clear history on quit and Clear the system clipboard too.
+#### General
+
+| Setting | Value |
+| --- | --- |
+| Check for updates automatically | Off |
+| Open | `⌥⌘V` |
+| Pin | `⌥P` |
+| Delete | `⌥⌫` |
+| Preview | `⌃Space` |
+| Search | Fuzzy |
+| Paste automatically | On |
+| Paste without formatting | Off |
+
+#### Storage
+
+| Setting | Value |
+| --- | --- |
+| Save | Files · Images · Text (check all three) |
+| Size | 200 |
+| Sort by | Time of last copy |
+
+#### Appearance
+
+| Setting | Value |
+| --- | --- |
+| Popup at | Menu icon |
+| Pin to | Top |
+| Image height | 40 |
+| Open Preview automatically | On |
+| Preview delay | 1500 ms |
+| Highlight matches | Bold |
+| Show special symbols | On |
+| Show menu icon | On, then select the Maccy icon next to the checkbox |
+| Show recent copy next to menu icon | Off |
+| Show search field | On, then select **Always** next to the checkbox |
+| Show title before search field | On |
+| Show application icons | Off |
+| Show hex color swatch | On |
+| Show footer | On |
+
+#### Advanced
+
+| Setting | Value |
+| --- | --- |
+| Turn off | Uncheck to keep recording copies |
+| Clear history on quit | On |
+| Clear the system clipboard too | On |
+
+To start Maccy when you sign in, turn on **General → Launch at login**.
+
+**Clear history on quit** removes unpinned items when Maccy quits. **Clear the system clipboard too** also empties the current clipboard when you clear history.
+
+[Saved values in this repository](app-configs/maccy/preferences.json)
 
 <br>
 
@@ -564,9 +662,58 @@ Rectangle、AltTab、Stats は、インストール後に各アプリの設定�
 
 ### Maccy
 
-インストーラーで Maccy を選ぶと、[保存済みの設定](app-configs/maccy/preferences.json)を `defaults write org.p0deje.Maccy` で項目ごとに設定します。Maccy を再起動しても反映されない場合は、以下の項目を手動で設定してください。
+Maccy を開き、`⌘+,` を押して、以下の表に沿って設定します。項目名は Maccy 2.8.0 の日本語表示に合わせています。macOS がターミナルからの書き込みを制限することがあるため、インストール時やアップデート時には自動適用しません。
 
-- **General** — ログイン時の起動をオン、自動更新チェックをオフ。Open `⌥⌘V`、Pin `⌥P`、Delete `⌥⌫`、Preview `⌃Space`。検索は Fuzzy、自動ペーストをオン、書式なしペーストをオフ。
-- **Storage** — Files、Images、Text をすべて保存。Size は 200、並び順は Time of last copy。
-- **Appearance** — Menu icon、Top、画像の高さ 40、自動プレビューをオン、遅延 1500、Bold。Maccy アイコン、特殊記号、検索欄（Always）、タイトル、色見本、フッターを表示し、最近のコピーとアプリアイコンは非表示。
-- **Advanced** — Turn off はオフ。終了時の履歴消去とシステムクリップボードの消去をオン。
+#### 一般
+
+| 画面の項目 | 設定値 |
+| --- | --- |
+| 自動的にアップデートを確認 | オフ |
+| 開く | `⌥⌘V` |
+| ピン | `⌥P` |
+| デリート | `⌥⌫` |
+| プレビュー | `⌃Space` |
+| 検索 | あいまい |
+| 自動的に貼り付け | オン |
+| 書式なしで貼り付け | オフ |
+
+#### 保管
+
+| 画面の項目 | 設定値 |
+| --- | --- |
+| 保存 | ファイル · 画像 · テキスト (すべてオン) |
+| サイズ | 200 |
+| 並び替え | 最後にコピーした日時 |
+
+#### 外見
+
+| 画面の項目 | 設定値 |
+| --- | --- |
+| ポップアップ場所 | メニューアイコン |
+| ピン留め場所 | 上段 |
+| 画像の高さ | 40 |
+| プレビューを自動的に開く | オン |
+| プレビューの遅延 | 1500 ms |
+| 一致を強調表示する | 太字 |
+| 特殊な記号を表示する | オン |
+| メニューアイコン表示 | オンにして、横の一覧から Maccy アイコンを選択 |
+| メニューアイコンの隣に最近のコピーを表示 | オフ |
+| 検索フィールド表示 | オンにして、横の一覧から **常に** を選択 |
+| 検索フィールドの前にタイトル表示 | オン |
+| アプリケーションのアイコンを表示する | オフ |
+| 16進カラースウォッチを表示 | オン |
+| フッター表示 | オン |
+
+#### 詳細
+
+| 画面の項目 | 設定値 |
+| --- | --- |
+| オフにする | チェックを外してコピー履歴の記録を続ける |
+| 終了時、履歴をクリアする | オン |
+| システムのクリップボードもクリア | オン |
+
+ログイン時に Maccy を起動するには、**一般 → ログイン時に実行**をオンにします。
+
+**終了時、履歴をクリアする**をオンにすると、終了時にピン留めしていない履歴が消去されます。**システムのクリップボードもクリア**をオンにすると、履歴の消去時にクリップボードも空になります。
+
+[リポジトリの設定値](app-configs/maccy/preferences.json)

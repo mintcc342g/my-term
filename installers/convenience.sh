@@ -24,63 +24,22 @@ _install_app_config() {
   fi
 }
 
-_backup_app_preferences() {
-  local domain="$1" backup_dir backup
-  backup_dir="$HOME/Library/Preferences"
-  mkdir -p "$backup_dir" || return 1
-  backup="$(mktemp "$backup_dir/${domain}.plist.bak.XXXXXXXX")" || return 1
-  if ! /usr/bin/defaults export "$domain" "$backup"; then
-    rm -f -- "$backup"
+_sync_ghostty_config() {
+  _install_app_config "$SCRIPT_DIR/app-configs/ghostty/config" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
+}
+
+update_convenience_configs() {
+  if [ ! -d /Applications/Ghostty.app ] && [ ! -d "$HOME/Applications/Ghostty.app" ] &&
+     ! brew list --cask ghostty &>/dev/null; then
+    return 0
+  fi
+  if _sync_ghostty_config; then
+    log_done "Ghostty config synced."
+  else
+    log_fail "Could not sync Ghostty config."
     return 1
   fi
-  log_step "Backed up $domain to $backup"
-}
-
-_write_app_preferences() {
-  local source_file="$1" domain="$2" keys key type value item
-  local -a arguments
-  keys="$(jq -er '
-    select(type == "object")
-    | select(all(.[]; type == "boolean" or type == "string"
-      or (type == "number" and floor == .)
-      or (type == "array" and all(.[]; type == "string"))))
-    | keys[]
-  ' "$source_file")" || return 1
-  _backup_app_preferences "$domain" || return 1
-  while IFS= read -r key; do
-    type="$(jq -r --arg key "$key" '.[$key] | type' "$source_file")" || return 1
-    case "$type" in
-      boolean|number|string)
-        value="$(jq -r --arg key "$key" '.[$key]' "$source_file")" || return 1
-        [ "$type" != boolean ] || type=bool
-        [ "$type" != number ] || type=int
-        arguments=("-$type" "$value")
-        ;;
-      array)
-        value="$(jq -r --arg key "$key" '.[$key][]' "$source_file")" || return 1
-        arguments=(-array)
-        if [ -n "$value" ]; then
-          while IFS= read -r item; do
-            arguments+=("$item")
-          done <<< "$value"
-        fi
-        ;;
-      *) log_fail "Unsupported preference type for $domain/$key: $type"; return 1 ;;
-    esac
-    if ! /usr/bin/defaults write "$domain" "$key" "${arguments[@]}"; then
-      log_fail "Could not write preference $domain/$key"
-      return 1
-    fi
-  done <<< "$keys"
-}
-
-_configure_convenience_app() {
-  local method="$1" source_file="$2" target="$3"
-  case "$method" in
-    copy) _install_app_config "$source_file" "$target" ;;
-    defaults) _write_app_preferences "$source_file" "$target" ;;
-    *) return 1 ;;
-  esac
 }
 
 install_convenience() {
@@ -89,11 +48,11 @@ install_convenience() {
     "$L_CONVENIENCE_DEVOPS" "$L_CONVENIENCE_MANAGERS" "$L_CONVENIENCE_EDITORS"
   )
   # category index | installer type | package name or editor label
-  # Optional cask fields: config method | source relative to app-configs | destination or defaults domain | menu label
+  # Optional cask fields: bundled config flag | menu label
   local -a tools=(
     '0|formula|ripgrep' '0|formula|fd' '0|formula|bat'
     '0|formula|television' '0|formula|tree' '0|formula|tmux' '0|formula|telnet'
-    '1|cask|maccy|defaults|maccy/preferences.json|org.p0deje.Maccy'
+    '1|cask|maccy'
     '1|cask|rectangle'
     '1|cask|macs-fan-control'
     '1|cask|alt-tab'
@@ -101,17 +60,17 @@ install_convenience() {
     '1|cask|stats'
     '1|cask|fork'
     '1|cask|notion'
-    "1|cask|ghostty|copy|ghostty/config|${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
+    '1|cask|ghostty|config'
     '2|formula|awscli' '2|formula|helm' '2|formula|argocd'
     '2|formula|istioctl' '2|formula|k9s'
     '3|formula|oven-sh/bun/bun'
-    '4|cask|visual-studio-code||||VS Code'
+    '4|cask|visual-studio-code||VS Code'
     '4|editor|Antigravity' '4|editor|LazyVim'
   )
   local -a UI_CHECKLIST_LABELS=() UI_CHECKLIST_GROUPS=() UI_CHECKLIST_SELECTED=()
-  local tool group kind choice="" index package method config_path target label
+  local tool group kind choice="" index package config label
   for tool in "${tools[@]}"; do
-    IFS='|' read -r group kind package method config_path target label <<< "$tool"
+    IFS='|' read -r group kind package config label <<< "$tool"
     UI_CHECKLIST_GROUPS+=("$group")
     UI_CHECKLIST_LABELS+=("${label:-$package}")
   done
@@ -131,7 +90,7 @@ install_convenience() {
   local television_selected=0
   for ((index=0; index<${#tools[@]}; index++)); do
     [ "${UI_CHECKLIST_SELECTED[$index]}" -eq 1 ] || continue
-    IFS='|' read -r group kind package method config_path target label <<< "${tools[$index]}"
+    IFS='|' read -r group kind package config label <<< "${tools[$index]}"
     case "$kind" in
       formula) formulae+=("$package") ;;
       cask) casks+=("$index") ;;
@@ -146,13 +105,12 @@ install_convenience() {
   local app_setup_incomplete=0
   if [ "${#casks[@]}" -gt 0 ]; then
     for index in "${casks[@]}"; do
-      IFS='|' read -r group kind package method config_path target label <<< "${tools[$index]}"
+      IFS='|' read -r group kind package config label <<< "${tools[$index]}"
       log_start "brew install --cask ${package}…"
       # Adopt existing manually installed apps; skip brew-managed casks.
       brew list --cask "$package" &>/dev/null || brew install --cask --adopt "$package"
-      [ -n "$method" ] || continue
-      config_path="$SCRIPT_DIR/app-configs/$config_path"
-      if _configure_convenience_app "$method" "$config_path" "$target"; then
+      [ -n "$config" ] || continue
+      if _sync_ghostty_config; then
         log_done "$package config installed. Restart the app if it is running."
       else
         log_fail "Could not install $package config. See app-configs and the README for manual setup."

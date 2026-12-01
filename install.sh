@@ -90,23 +90,28 @@ while true; do
 
   ui_menu "$L_MENU_TITLE" choice "${menu_items[@]}"
 
-  [ "$choice" = "255" ] && break
+  [ "$choice" = "255" ] && exit 0
   action="${menu_actions[$choice]:-exit}"
 
   case "$action" in
     install)      last_action="install" ; run_install_interactive ; break ;;
     update)
+      update_choice=""
+      UI_MENU_NOTE_BELOW="$L_UPDATE_WARNING" ui_menu "$L_UPDATE_REVIEW_TITLE" update_choice \
+        "$L_UPDATE_BACK" "$L_UPDATE_PROCEED"
+      [ "$update_choice" = 1 ] || continue
       last_action="update"
       _deploy_lazyvim_config update
       update_ai_tools
+      update_convenience_configs
       break ;;
     delete)       delete_ai_tools ; last_action="${DELETE_LAST_ACTION:-delete}" ; break ;;
     hud-config)
       last_action="hud-config"
       MYTERM_LANG="${MYTERM_LANG:-en}" bash "$SCRIPT_DIR/my-claude/hud/configure.sh"
       break ;;
-    exit)         break ;;
+    exit)         exit 0 ;;
   esac
 done
 
-ui_print_completion "${last_action:-install}"
+ui_print_completion "$last_action"

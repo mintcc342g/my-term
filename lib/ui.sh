@@ -112,7 +112,7 @@ ui_menu() {
   local _maxw=0 _it _l
   if [ "${#_descs[@]}" -gt 0 ]; then
     for _it in "${items[@]}"; do
-      case "$_it" in '✗'*|'✓'*|'←'*|'→'*) _l=${#_it} ;; *) _l=$(( ${#_it} + 3 )) ;; esac
+      case "$_it" in '✗'*|'✓'*|'←'*|'↩'*|'→'*) _l=${#_it} ;; *) _l=$(( ${#_it} + 3 )) ;; esac
       [ "$_l" -gt "$_maxw" ] && _maxw=$_l
     done
   fi
@@ -142,14 +142,14 @@ ui_menu() {
       for i in "${!items[@]}"; do
         local num=$((i + 1))
         local item="${items[$i]}"
-        # Items beginning with a UI nav symbol (✗ ✓ ← →) are navigation actions
+        # Items beginning with a UI nav symbol (✗ ✓ ← ↩ →) are navigation actions
         # (e.g. "← Back", "✓ Save & Exit", "✗ Exit") and render without a numeric
         # prefix. Everything else — including non-ASCII text such as Korean — is a
         # selectable option and gets numbered. (Matching the symbol prefix rather
         # than "first char is non-alnum" keeps Korean items numbered.)
         local label
         case "$item" in
-          ('✗'*|'✓'*|'←'*|'→'*) label="$item" ;;
+          ('✗'*|'✓'*|'←'*|'↩'*|'→'*) label="$item" ;;
           (*)                    label="${num}) $item" ;;
         esac
         if [ "$i" -eq "$sel" ]; then
