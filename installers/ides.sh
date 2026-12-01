@@ -51,6 +51,22 @@ _deploy_lazyvim_config() (
     log_fail "Could not stage the bundled LazyVim configuration."
     return 1
   fi
+  local lazy_config="$staged_config/lua/config/lazy.lua"
+  if ! rg -q '^\s*\{\s*import\s*=\s*"config\.extras"\s*\}' "$lazy_config"; then
+    if ! awk '
+      !inserted && /^[[:space:]]*\{[[:space:]]*import[[:space:]]*=[[:space:]]*"plugins"[[:space:]]*\}/ {
+        match($0, /^[[:space:]]*/)
+        print substr($0, 1, RLENGTH) "{ import = \"config.extras\" },"
+        inserted = 1
+      }
+      { print }
+      END { if (!inserted) exit 1 }
+    ' "$lazy_config" > "$staging_dir/lazy.lua" ||
+       ! cat "$staging_dir/lazy.lua" > "$lazy_config"; then
+      log_fail "Could not add LazyVim extras before the plugins import in $config_dir/lua/config/lazy.lua"
+      return 1
+    fi
+  fi
   if [ "$mode" = update ] && diff -qr "$config_dir" "$staged_config" >/dev/null 2>&1; then
     log_done "LazyVim configuration is up to date."
     return 0

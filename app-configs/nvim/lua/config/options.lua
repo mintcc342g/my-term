@@ -13,3 +13,6 @@ vim.opt.relativenumber = false
 vim.opt.keymodel:append({ "startsel", "stopsel" })
 vim.opt.selectmode:append("key")
 vim.opt.whichwrap:append("<,>,[,]")
+
+vim.opt.showtabline = 2
+vim.opt.tabline = "%!v:lua.require'config.toolbar'.render()"
