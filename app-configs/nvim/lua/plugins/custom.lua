@@ -4,7 +4,17 @@ return {
     opts = {
       picker = {
         sources = {
-          explorer = { hidden = true, ignored = true },
+          explorer = {
+            hidden = true,
+            ignored = true,
+            layout = function()
+              local sidebar = vim.deepcopy(require("snacks.picker.config.layouts").sidebar)
+              sidebar.preview = false
+              sidebar.layout[1].border = "none"
+              sidebar.layout[1].title = nil
+              return sidebar
+            end,
+          },
           files = { hidden = true },
         },
       },

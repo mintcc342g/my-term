@@ -16,3 +16,4 @@ vim.opt.whichwrap:append("<,>,[,]")
 
 vim.opt.showtabline = 2
 vim.opt.tabline = "%!v:lua.require'config.toolbar'.render()"
+require("config.toolbar").setup_colors()

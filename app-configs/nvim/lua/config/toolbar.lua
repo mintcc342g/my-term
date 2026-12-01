@@ -1,5 +1,35 @@
 local M = {}
 
+local panel_titles = {
+  dapui_scopes = "Variables",
+  dapui_stacks = "Call Stack",
+  dapui_breakpoints = "Breakpoints",
+  dapui_watches = "Watch",
+  dapui_console = "Output",
+}
+
+function M.setup_colors()
+  local function set_colors()
+    local colors = {
+      MyTermBar = { fg = "#a0a6b2", bg = "#202329" },
+      MyTermBarPanel = { fg = "#bec5d1", bg = "#272d36", bold = true },
+      MyTermBarSelected = { fg = "#e7f4ff", bg = "#31445a", bold = true },
+      MyTermBarRun = { fg = "#8cdbbc", bg = "#272d36" },
+      MyTermBarStep = { fg = "#a2cfff", bg = "#272d36" },
+      MyTermBarStop = { fg = "#ffa6a0", bg = "#272d36" },
+      MyTermBarDisabled = { fg = "#717987", bg = "#272d36" },
+    }
+    for group, color in pairs(colors) do
+      vim.api.nvim_set_hl(0, group, color)
+    end
+  end
+  set_colors()
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("MyTermToolbarColors", { clear = true }),
+    callback = set_colors,
+  })
+end
+
 local function explorer()
   return Snacks.picker.get({ source = "explorer" })[1]
 end
@@ -56,9 +86,9 @@ local controls = {
   {
     function(session)
       if session then
-        return session.stopped_thread_id and "▶ Continue" or "Ⅱ Pause"
+        return session.stopped_thread_id and "󰐊" or "󰏤"
       end
-      return "▶ Run"
+      return "󰐊"
     end,
     function(dap, session)
       if session and not session.stopped_thread_id then
@@ -68,11 +98,11 @@ local controls = {
       end
     end,
   },
-  { "↷ Over", function(dap) dap.step_over() end },
-  { "↓ Into", function(dap) dap.step_into() end },
-  { "↑ Out", function(dap) dap.step_out() end },
-  { "↻ Restart", function(dap) dap.restart() end },
-  { "■ Stop", function(dap) dap.terminate() end },
+  { "󰆷", function(dap) dap.step_over() end },
+  { "󰆹", function(dap) dap.step_into() end },
+  { "󰆸", function(dap) dap.step_out() end },
+  { "󰑓", function(dap) dap.restart() end },
+  { "󰓛", function(dap) dap.terminate() end },
 }
 
 local function button(id, label)
@@ -80,29 +110,39 @@ local function button(id, label)
 end
 
 function M.render()
-  local parts = { "%#TabLineSel#", button(1, "Files"), button(2, "Debug"), "%#TabLineFill#" }
+  local debug_visible = debug_panel_open()
+  local files_visible = package.loaded["snacks.picker"] and explorer() ~= nil
+  local parts = {
+    "%#MyTermBar# ",
+    files_visible and "%#MyTermBarSelected#" or "%#MyTermBarPanel#", button(1, " 󰉋 "),
+    "%#MyTermBar# ",
+    debug_visible and "%#MyTermBarSelected#" or "%#MyTermBarPanel#", button(2, " 󰃤 "),
+    "%#MyTermBar#",
+  }
   if vim.fn.tabpagenr("$") > 1 then
     for tab = 1, vim.fn.tabpagenr("$") do
       parts[#parts + 1] = (tab == vim.fn.tabpagenr() and "%#TabLineSel#" or "%#TabLine#")
         .. ("%%%dT %d %%T"):format(tab, tab)
     end
-    parts[#parts + 1] = "%#TabLineFill#"
+    parts[#parts + 1] = "%#MyTermBar#"
   end
   parts[#parts + 1] = "%="
   local dap = package.loaded.dap
   local session = dap and dap.session()
-  if session or debug_panel_open() then
-    parts[#parts + 1] = "%#TabLineSel#"
+  if session or debug_visible then
+    parts[#parts + 1] = "%#MyTermBarRun#"
     parts[#parts + 1] = button(3, controls[1][1](session))
     if session then
       for index = 2, #controls do
         if session.stopped_thread_id or index >= 5 then
-          parts[#parts + 1] = button(index + 2, controls[index][1])
+          local group = index == 6 and "MyTermBarStop" or index == 5 and "MyTermBarRun" or "MyTermBarStep"
+          parts[#parts + 1] = "%#" .. group .. "#" .. button(index + 2, controls[index][1])
         else
-          parts[#parts + 1] = "%#TabLine# " .. controls[index][1] .. " %#TabLineSel#"
+          parts[#parts + 1] = "%#MyTermBarDisabled# " .. controls[index][1] .. " "
         end
       end
     end
+    parts[#parts + 1] = "%#MyTermBar# "
   end
   return table.concat(parts)
 end
@@ -126,6 +166,24 @@ end
 function M.setup_debug()
   local dap = require("dap")
   local dapui = require("dapui")
+  local panel_group = vim.api.nvim_create_augroup("MyTermDebugPanels", { clear = true })
+  vim.api.nvim_create_autocmd("BufWinEnter", {
+    group = panel_group,
+    callback = function(event)
+      local title = panel_titles[vim.bo[event.buf].filetype]
+      if title then
+        vim.wo.winbar = "%#WinBar# " .. title .. "%*"
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("FileType", {
+    group = panel_group,
+    pattern = vim.tbl_keys(panel_titles),
+    callback = function(event)
+      vim.keymap.set("n", "<S-ScrollWheelUp>", "<ScrollWheelLeft>", { buffer = event.buf })
+      vim.keymap.set("n", "<S-ScrollWheelDown>", "<ScrollWheelRight>", { buffer = event.buf })
+    end,
+  })
   dap.listeners.after.event_initialized.toolbar = function()
     close_explorer()
     dap.repl.close()

@@ -10,10 +10,12 @@ return {
     },
     opts = {
       controls = { enabled = false },
+      expand_lines = false,
+      wrap = false,
       layouts = {
         {
           position = "left",
-          size = 36,
+          size = 40,
           elements = {
             { id = "scopes", size = 0.45 },
             { id = "stacks", size = 0.25 },
