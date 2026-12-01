@@ -2,6 +2,62 @@
 # installers/ai-tools.sh — AI coding agents, Herdr, and Obsidian
 # source'd by install.sh
 
+_sync_herdr_config() (
+  local config="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}"
+  local bundled="$SCRIPT_DIR/app-configs/herdr/config.toml"
+  local staged existing=/dev/null result
+
+  if [ -L "$config" ]; then
+    log_step "Herdr config is a symlink — skipping $config."
+    return 0
+  fi
+  if [ -f "$config" ]; then
+    existing="$config"
+  fi
+  mkdir -p "$(dirname "$config")" || return 1
+  staged="$(mktemp "$config.XXXXXXXX")" || return 1
+  trap 'rm -f -- "$staged"' EXIT
+  if [ "$existing" = "$config" ]; then
+    cp -p "$config" "$staged" || return 1
+  fi
+
+  result=0
+  awk '
+    FILENAME == ARGV[1] {
+      if (FNR > 1) layout = layout (FNR == 2 ? "" : "\n") $0
+      next
+    }
+    /^[[:space:]]*\[/ {
+      in_agents = ($0 ~ /^[[:space:]]*\[ui\.sidebar\.agents\][[:space:]]*(#.*)?$/)
+    }
+    in_agents && /^[[:space:]]*rows[[:space:]]*=/ { custom_rows = 1 }
+    { print; has_config = 1 }
+    in_agents && /^[[:space:]]*\[ui\.sidebar\.agents\]/ {
+      print layout
+      inserted = 1
+    }
+    END {
+      if (custom_rows) exit 3
+      if (!inserted) {
+        if (has_config) print ""
+        print "[ui.sidebar.agents]"
+        print layout
+      }
+    }
+  ' "$bundled" "$existing" > "$staged" || result=$?
+
+  if [ "$result" -eq 3 ]; then
+    log_step "Herdr Agents rows already configured — keeping $config."
+    return 0
+  fi
+  if [ "$result" -ne 0 ] || ! HERDR_CONFIG_PATH="$staged" herdr config check; then
+    log_fail "Could not validate the Agents rows for $config."
+    return 1
+  fi
+  mv -f "$staged" "$config" || return 1
+  log_done "Herdr Agents rows configured."
+)
+
 _setup_codex_mcp() {
   local _old_umask_mcp
   _old_umask_mcp=$(umask)
@@ -85,8 +141,9 @@ install_ai_tools() {
     fi
     if [ "${UI_CHECKLIST_SELECTED[3]}" -eq 1 ]; then
       log_step "brew install herdr…"
-      brew install herdr
+      brew install herdr || { log_fail "herdr install failed"; return 1; }
       log_done "herdr installed."
+      _sync_herdr_config || return 1
       _setup_ai_alias Herdr herdr hd
     fi
     if [ "${UI_CHECKLIST_SELECTED[4]}" -eq 1 ]; then
