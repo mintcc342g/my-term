@@ -89,7 +89,7 @@ install_convenience() {
     "$L_CONVENIENCE_DEVOPS" "$L_CONVENIENCE_MANAGERS" "$L_CONVENIENCE_EDITORS"
   )
   # category index | installer type | package name or editor label
-  # Optional cask fields: config method | source relative to app-configs | destination or defaults domain
+  # Optional cask fields: config method | source relative to app-configs | destination or defaults domain | menu label
   local -a tools=(
     '0|formula|ripgrep' '0|formula|fd' '0|formula|bat'
     '0|formula|television' '0|formula|tree' '0|formula|tmux' '0|formula|telnet'
@@ -100,18 +100,20 @@ install_convenience() {
     '1|cask|postman'
     '1|cask|stats'
     '1|cask|fork'
+    '1|cask|notion'
     "1|cask|ghostty|copy|ghostty/config|${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
     '2|formula|awscli' '2|formula|helm' '2|formula|argocd'
     '2|formula|istioctl' '2|formula|k9s'
     '3|formula|oven-sh/bun/bun'
+    '4|cask|visual-studio-code||||VS Code'
     '4|editor|Antigravity' '4|editor|LazyVim'
   )
   local -a UI_CHECKLIST_LABELS=() UI_CHECKLIST_GROUPS=() UI_CHECKLIST_SELECTED=()
-  local tool group kind choice="" index package method config_path target
+  local tool group kind choice="" index package method config_path target label
   for tool in "${tools[@]}"; do
-    IFS='|' read -r group kind package method config_path target <<< "$tool"
+    IFS='|' read -r group kind package method config_path target label <<< "$tool"
     UI_CHECKLIST_GROUPS+=("$group")
-    UI_CHECKLIST_LABELS+=("$package")
+    UI_CHECKLIST_LABELS+=("${label:-$package}")
   done
   ui_checklist "$L_STEP_CONVENIENCE" choice
   echo
@@ -129,7 +131,7 @@ install_convenience() {
   local television_selected=0
   for ((index=0; index<${#tools[@]}; index++)); do
     [ "${UI_CHECKLIST_SELECTED[$index]}" -eq 1 ] || continue
-    IFS='|' read -r group kind package method config_path target <<< "${tools[$index]}"
+    IFS='|' read -r group kind package method config_path target label <<< "${tools[$index]}"
     case "$kind" in
       formula) formulae+=("$package") ;;
       cask) casks+=("$index") ;;
@@ -144,7 +146,7 @@ install_convenience() {
   local app_setup_incomplete=0
   if [ "${#casks[@]}" -gt 0 ]; then
     for index in "${casks[@]}"; do
-      IFS='|' read -r group kind package method config_path target <<< "${tools[$index]}"
+      IFS='|' read -r group kind package method config_path target label <<< "${tools[$index]}"
       log_start "brew install --cask ${package}…"
       # Adopt existing manually installed apps; skip brew-managed casks.
       brew list --cask "$package" &>/dev/null || brew install --cask --adopt "$package"
