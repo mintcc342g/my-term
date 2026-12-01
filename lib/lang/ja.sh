@@ -237,6 +237,7 @@ lang_obs_wikipath_help() {
 # AI tools (ai-tools.sh)
 L_AI_MENU_TITLE="AI ツール"
 L_AI_AGENTS_CATEGORY="AI コーディングエージェント"
+L_AI_DESKTOP_APP="デスクトップアプリ"
 L_AI_MULTIPLEXERS_CATEGORY="ターミナルマルチプレクサ"
 L_AI_KNOWLEDGE_CATEGORY="ナレッジ管理"
 L_AI_METHOD_TITLE="Claude Code のインストール方法"

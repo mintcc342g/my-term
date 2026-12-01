@@ -111,8 +111,15 @@ install_ai_tools() {
   local -a UI_CHECKLIST_CATEGORIES=(
     "$L_AI_AGENTS_CATEGORY" "$L_AI_MULTIPLEXERS_CATEGORY" "$L_AI_KNOWLEDGE_CATEGORY"
   )
-  local -a UI_CHECKLIST_LABELS=("Claude Code" "Codex" "OpenCode" "Herdr" "Obsidian")
-  local -a UI_CHECKLIST_GROUPS=(0 0 0 1 2) UI_CHECKLIST_SELECTED=()
+  local -a UI_CHECKLIST_LABELS=(
+    "$(printf '%-16s %s' 'Claude Code' CLI)"
+    "$(printf '%-16s %s' Claude "$L_AI_DESKTOP_APP")"
+    "$(printf '%-16s %s' Codex CLI)"
+    "$(printf '%-16s %s' ChatGPT "$L_AI_DESKTOP_APP")"
+    "$(printf '%-16s %s' OpenCode CLI)"
+    "Herdr" "Obsidian"
+  )
+  local -a UI_CHECKLIST_GROUPS=(0 0 0 0 0 1 2) UI_CHECKLIST_SELECTED=()
 
   ui_checklist "$L_AI_MENU_TITLE" choice
   echo
@@ -121,6 +128,14 @@ install_ai_tools() {
       _install_claude_code claude_configured
     fi
     if [ "${UI_CHECKLIST_SELECTED[1]}" -eq 1 ]; then
+      log_step "brew install --cask claude…"
+      if brew list --cask claude &>/dev/null || brew install --cask --adopt claude; then
+        log_done "Claude Desktop ready."
+      else
+        log_fail "Claude Desktop install failed"
+      fi
+    fi
+    if [ "${UI_CHECKLIST_SELECTED[2]}" -eq 1 ]; then
       log_step "brew install codex…"
       brew install codex || {
         log_fail "codex install failed"
@@ -134,19 +149,27 @@ install_ai_tools() {
     if [ "$claude_configured" = true ] && command -v codex &>/dev/null; then
       _setup_codex_mcp
     fi
-    if [ "${UI_CHECKLIST_SELECTED[2]}" -eq 1 ]; then
+    if [ "${UI_CHECKLIST_SELECTED[3]}" -eq 1 ]; then
+      log_step "brew install --cask chatgpt…"
+      if brew list --cask chatgpt &>/dev/null || brew install --cask --adopt chatgpt; then
+        log_done "ChatGPT Desktop ready."
+      else
+        log_fail "ChatGPT Desktop install failed"
+      fi
+    fi
+    if [ "${UI_CHECKLIST_SELECTED[4]}" -eq 1 ]; then
       log_step "brew install opencode…"
       brew install opencode
       log_done "opencode installed."
     fi
-    if [ "${UI_CHECKLIST_SELECTED[3]}" -eq 1 ]; then
+    if [ "${UI_CHECKLIST_SELECTED[5]}" -eq 1 ]; then
       log_step "brew install herdr…"
       brew install herdr || { log_fail "herdr install failed"; return 1; }
       log_done "herdr installed."
       _sync_herdr_config || return 1
       _setup_ai_alias Herdr herdr hd
     fi
-    if [ "${UI_CHECKLIST_SELECTED[4]}" -eq 1 ]; then
+    if [ "${UI_CHECKLIST_SELECTED[6]}" -eq 1 ]; then
       install_obsidian
     fi
     sleep "$UI_SKIP_PAUSE"

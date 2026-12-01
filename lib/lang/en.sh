@@ -237,6 +237,7 @@ lang_obs_wikipath_help() {
 # ── AI tools (ai-tools.sh) ──────────────────────────────────────
 L_AI_MENU_TITLE="AI tools"
 L_AI_AGENTS_CATEGORY="AI coding agents"
+L_AI_DESKTOP_APP="Desktop app"
 L_AI_MULTIPLEXERS_CATEGORY="Terminal multiplexers"
 L_AI_KNOWLEDGE_CATEGORY="Knowledge management"
 L_AI_METHOD_TITLE="Claude Code install method"

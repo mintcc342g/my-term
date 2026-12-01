@@ -238,6 +238,7 @@ lang_obs_wikipath_help() {
 # AI tools (ai-tools.sh)
 L_AI_MENU_TITLE="AI 도구"
 L_AI_AGENTS_CATEGORY="AI 코딩 에이전트"
+L_AI_DESKTOP_APP="데스크톱 앱"
 L_AI_MULTIPLEXERS_CATEGORY="터미널 멀티플렉서"
 L_AI_KNOWLEDGE_CATEGORY="지식 관리"
 L_AI_METHOD_TITLE="Claude Code 설치 방식"
