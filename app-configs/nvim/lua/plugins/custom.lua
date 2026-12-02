@@ -3,6 +3,26 @@ return {
     "folke/snacks.nvim",
     opts = {
       picker = {
+        win = {
+          input = {
+            keys = {
+              ["<a-w>"] = false,
+              ["<D-w>"] = { "cycle_win", mode = { "i", "n" } },
+            },
+          },
+          list = {
+            keys = {
+              ["<a-w>"] = false,
+              ["<D-w>"] = "cycle_win",
+            },
+          },
+          preview = {
+            keys = {
+              ["<a-w>"] = false,
+              ["<D-w>"] = "cycle_win",
+            },
+          },
+        },
         sources = {
           explorer = {
             hidden = true,
