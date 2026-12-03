@@ -109,16 +109,16 @@ ssh -T git@github.com
 
 - hooks·collab 스크립트 배포 (`~/.claude/my-hooks/`, `~/.claude/my-collab/`)
 - `settings.json` 의 hooks·permissions 병합
-- Codex 가 이미 설치돼 있으면 MCP 서버 자동 설정 (필요하면 AI tools 단계에서 Codex 를 선택하세요)
+- 예전에 등록한 `codex mcp-server` MCP 항목과 그 사용량 갱신 훅 정리 (Codex CLI 0.154.0 에서 `mcp-server` 가 없어졌습니다)
 
 ### 주요 기능
 
 - **답변·코드 스타일**은 `my-ai/instructions/`에서 관리합니다. 선택한 언어의 응답 스타일과 공통 코딩 규칙을 `~/.claude/CLAUDE.md`와 `$CODEX_HOME/AGENTS.md`(기본 `~/.codex/AGENTS.md`)에 배포합니다.
-- **멀티 에이전트 협업 (`@co`)**: 프롬프트에 `@co` 를 붙이면 Codex 를 MCP 도구로 병렬 호출한 뒤 답변을 종합합니다(토론 루프 지원). 에이전트는 `~/.claude/my-collab/co-agents.json` 에서 추가합니다.
+- **멀티 에이전트 협업 (`@co`)**: 프롬프트에 `@co` 를 붙이면 에이전트 명령을 Bash 로 병렬 실행한 뒤 답변을 종합합니다(토론 루프 지원). Codex 는 `codex-exec.sh` 가 `codex exec` 를 read-only sandbox 로 실행하고, 세션 id 와 마지막 답변만 Claude 에게 넘깁니다. 에이전트는 `~/.claude/my-collab/co-agents.json` 에서 추가합니다. 명령은 stdin 으로 프롬프트를 받고, `--resume <session_id>` 로 이어서 답할 수 있어야 하며, 첫 줄에 `session_id: <id>` 를 출력해야 합니다.
   ```json
   [
-    { "name": "Codex", "command": "codex exec --skip-git-repo-check" },
-    { "name": "AnotherAgent", "command": "another-cli exec" }
+    { "name": "Codex", "command": "bash $HOME/.claude/my-collab/codex-exec.sh", "timeout": 300000 },
+    { "name": "AnotherAgent", "command": "bash $HOME/.claude/my-collab/another-agent.sh" }
   ]
   ```
 - **SessionStart 훅**: asdf 언어 환경변수(GOROOT, JAVA_HOME 등)를 Claude Code 세션에 자동 주입합니다.
@@ -349,16 +349,16 @@ Syncs the config in `my-claude/` into `~/.claude`.
 
 - Deploys hooks and collab scripts (`~/.claude/my-hooks/`, `~/.claude/my-collab/`)
 - Merges hooks and permissions into `settings.json`
-- Auto-configures the MCP server if Codex is already installed (choose Codex at the AI tools step if you need it)
+- Removes the `codex mcp-server` MCP entry and its usage-refresh hook that older versions registered (Codex CLI 0.154.0 removed `mcp-server`)
 
 ### Key features
 
 - **Response and code style** comes from `my-ai/instructions/`. The installer deploys the selected response style and shared coding rules to `~/.claude/CLAUDE.md` and `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`).
-- **Multi-agent collaboration (`@co`)**: prefix a prompt with `@co` to call Codex in parallel as an MCP tool, then synthesize the answers (discussion loop supported). Add agents in `~/.claude/my-collab/co-agents.json`:
+- **Multi-agent collaboration (`@co`)**: prefix a prompt with `@co` to run the agent commands in parallel through Bash, then synthesize the answers (discussion loop supported). For Codex, `codex-exec.sh` runs `codex exec` in a read-only sandbox and hands Claude only the session id and the final answer. Add agents in `~/.claude/my-collab/co-agents.json`. A command must read the prompt on stdin, accept `--resume <session_id>` to continue, and print `session_id: <id>` on its first line:
   ```json
   [
-    { "name": "Codex", "command": "codex exec --skip-git-repo-check" },
-    { "name": "AnotherAgent", "command": "another-cli exec" }
+    { "name": "Codex", "command": "bash $HOME/.claude/my-collab/codex-exec.sh", "timeout": 300000 },
+    { "name": "AnotherAgent", "command": "bash $HOME/.claude/my-collab/another-agent.sh" }
   ]
   ```
 - **SessionStart hook**: injects asdf language environment variables (GOROOT, JAVA_HOME, etc.) into the Claude Code session.
@@ -591,16 +591,16 @@ ssh -T git@github.com
 
 - hooks・collab スクリプトの配置（`~/.claude/my-hooks/`、`~/.claude/my-collab/`）
 - `settings.json` の hooks・permissions のマージ
-- Codex がすでに入っていれば MCP サーバーを自動設定（必要なら AI tools のステップで Codex を選んでください）
+- 以前に登録した `codex mcp-server` の MCP 項目と、その使用量更新フックを整理（Codex CLI 0.154.0 で `mcp-server` がなくなりました）
 
 ### 主な機能
 
 - **応答とコードのスタイル**は `my-ai/instructions/` で管理します。選択した応答言語と共通のコーディングルールを `~/.claude/CLAUDE.md` と `$CODEX_HOME/AGENTS.md`（既定は `~/.codex/AGENTS.md`）に配布します。
-- **マルチエージェント協調（`@co`）**: プロンプトに `@co` を付けると、Codex を MCP ツールとして並列に呼び出したうえで回答をまとめます（議論ループに対応）。エージェントは `~/.claude/my-collab/co-agents.json` で追加します。
+- **マルチエージェント協調（`@co`）**: プロンプトに `@co` を付けると、エージェントのコマンドを Bash で並列に実行したうえで回答をまとめます（議論ループに対応）。Codex は `codex-exec.sh` が `codex exec` を read-only sandbox で実行し、セッション id と最後の回答だけを Claude に渡します。エージェントは `~/.claude/my-collab/co-agents.json` で追加します。コマンドは stdin でプロンプトを受け取り、`--resume <session_id>` で続きを答えられ、1 行目に `session_id: <id>` を出力する必要があります。
   ```json
   [
-    { "name": "Codex", "command": "codex exec --skip-git-repo-check" },
-    { "name": "AnotherAgent", "command": "another-cli exec" }
+    { "name": "Codex", "command": "bash $HOME/.claude/my-collab/codex-exec.sh", "timeout": 300000 },
+    { "name": "AnotherAgent", "command": "bash $HOME/.claude/my-collab/another-agent.sh" }
   ]
   ```
 - **SessionStart フック**: asdf の言語環境変数（GOROOT、JAVA_HOME など）を Claude Code のセッションに自動で注入します。

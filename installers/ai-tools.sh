@@ -68,47 +68,37 @@ _sync_herdr_config() (
   log_done "Herdr Agents rows configured."
 )
 
-_setup_codex_mcp() {
-  local _old_umask_mcp
-  _old_umask_mcp=$(umask)
-  umask 077
-  # Add codex MCP server to ~/.claude.json
-  local CLAUDE_JSON="$HOME/.claude.json"
-  if [ ! -f "$CLAUDE_JSON" ]; then
-    printf '%s\n' '{}' > "$CLAUDE_JSON"
-  fi
-  local mcp_tmp
-  mcp_tmp=$(mktemp)
-  if jq '.mcpServers.codex //= {"command":"codex","args":["mcp-server"]}' \
-    "$CLAUDE_JSON" > "$mcp_tmp"; then
-    mv "$mcp_tmp" "$CLAUDE_JSON"
-  else
-    rm -f "$mcp_tmp"
-    umask "$_old_umask_mcp"
-    return 1
-  fi
+# @co used to call Codex through `codex mcp-server`, which Codex CLI 0.154.0
+# removed. It now runs `codex exec` via my-collab/codex-exec.sh, which also
+# refreshes the HUD usage cache, so drop the MCP entry and the PostToolUse hook
+# that refreshed usage after each MCP call.
+_remove_legacy_codex_mcp() {
+  _delete_claude_json_codex
 
-  # Add PostToolUse hook for codex usage refresh (if not already present)
   local SETTINGS="$HOME/.claude/settings.json"
-  if [ -f "$SETTINGS" ] && ! jq -e '.hooks.PostToolUse[]? | select(.matcher == "mcp__codex__codex")' "$SETTINGS" >/dev/null 2>&1; then
-    local hook_tmp
-    hook_tmp=$(mktemp)
-    if jq '.hooks.PostToolUse += [{
-      "matcher": "mcp__codex__codex",
-      "hooks": [{
-        "type": "command",
-        "command": "cache_dir=\"$HOME/.claude/my-hud/cache\" bash \"$HOME/.claude/my-hud/refresh-codex-usage.sh\"",
-        "async": true
-      }]
-    }]' "$SETTINGS" > "$hook_tmp"; then
-      mv "$hook_tmp" "$SETTINGS"
-    else
-      rm -f "$hook_tmp"
-    fi
-  fi
+  [ -f "$SETTINGS" ] || return 0
+  [ -L "$SETTINGS" ] && return 0
+  jq -e '.hooks.PostToolUse[]? | select(.matcher == "mcp__codex__codex")' \
+    "$SETTINGS" >/dev/null 2>&1 || return 0
 
-  umask "$_old_umask_mcp"
-  log_done "codex MCP server configured."
+  local tmp
+  tmp=$(mktemp)
+  if jq '
+    .hooks.PostToolUse |= (
+      map(if .matcher == "mcp__codex__codex"
+          then .hooks |= map(select((.command // "") | test("my-hud/refresh-codex-usage\\.sh") | not))
+          else . end)
+      | map(select((.hooks // []) | length > 0))
+    )
+    | if (.hooks.PostToolUse | length) == 0 then del(.hooks.PostToolUse) else . end
+  ' "$SETTINGS" > "$tmp"; then
+    mv "$tmp" "$SETTINGS"
+    chmod 600 "$SETTINGS"
+    log_done "settings.json: legacy codex MCP usage hook removed."
+  else
+    rm -f "$tmp"
+    log_fail "settings.json jq failed — left unchanged."
+  fi
 }
 
 install_ai_tools() {
@@ -156,8 +146,8 @@ install_ai_tools() {
       _sync_codex_files
       _update_agent_wiki _sync_codex_wiki
     fi
-    if [ "$claude_configured" = true ] && command -v codex &>/dev/null; then
-      _setup_codex_mcp
+    if [ "$claude_configured" = true ]; then
+      _remove_legacy_codex_mcp
     fi
     if [ "${UI_CHECKLIST_SELECTED[3]}" -eq 1 ]; then
       log_step "brew install --cask chatgpt…"
@@ -320,7 +310,8 @@ _sync_claude_files() {
   chmod 700 "$HOME/.claude/my-collab"
   local _lang_name; _lang_name="$(lang_response_name)"
   cp -f "$SCRIPT_DIR/my-claude/collab/co-agents.json" \
-        "$SCRIPT_DIR/my-claude/collab/codex-collab.sh" "$HOME/.claude/my-collab/"
+        "$SCRIPT_DIR/my-claude/collab/codex-collab.sh" \
+        "$SCRIPT_DIR/my-claude/collab/codex-exec.sh" "$HOME/.claude/my-collab/"
   sed "s|{{RESPONSE_LANG}}|${_lang_name}|g" "$SCRIPT_DIR/my-claude/collab/co-directive.md" \
     > "$HOME/.claude/my-collab/co-directive.md"
   chmod +x "$HOME/.claude/my-collab/"*.sh
@@ -627,9 +618,7 @@ update_ai_tools() {
 
   if command -v claude &>/dev/null; then
     _sync_claude_files
-    if command -v codex &>/dev/null; then
-      _setup_codex_mcp
-    fi
+    _remove_legacy_codex_mcp
     if [ -n "$wiki_path" ] && [ -d "$wiki_path" ]; then
       _sync_claude_wiki "$wiki_path"
     fi
@@ -808,7 +797,7 @@ _delete_settings_json() {
 }
 
 # Remove the codex MCP server entry my-term added to ~/.claude.json, but only
-# when it exactly matches what _setup_codex_mcp writes — never clobber a
+# when it exactly matches what my-term used to write — never clobber a
 # user-customized codex entry. ~/.claude.json also holds Claude session state;
 # we touch nothing else.
 _delete_claude_json_codex() {

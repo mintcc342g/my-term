@@ -11,7 +11,7 @@
 # Single-source RPC design avoids reading session .jsonl files (which contain
 # full conversation history); we touch only the rate-limits response payload.
 #
-# Called by: init-env-bg.sh (SessionStart), PostToolUse on mcp__codex__codex
+# Called by: init-env-bg.sh (SessionStart), my-collab/codex-exec.sh (each @co round)
 #
 # Expects: $cache_dir to be set by caller
 # Writes:  $cache_dir/codex-auth       ("ok" | "unavailable")

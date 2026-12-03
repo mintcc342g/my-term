@@ -5,7 +5,7 @@
 # Use a synchronous UserPromptSubmit hook.
 # Match @co anywhere in the prompt.
 # Strip @co, read the agent configuration, and inject the collaboration instructions.
-# Claude Code invokes the configured agents in parallel through their MCP tools.
+# Claude Code runs the configured agent commands in parallel through Bash.
 #
 
 set -euo pipefail
@@ -62,27 +62,22 @@ if [[ "$agent_count" -eq 0 ]]; then
   exit 0
 fi
 
-# Build a text list of the configured MCP agents.
+# Build a text list of the configured agent commands.
 agent_list=""
-while IFS=$'\t' read -r name server tool timeout params_json; do
+while IFS=$'\t' read -r name command timeout; do
   [ -z "$timeout" ] || [ "$timeout" = "null" ] && timeout=300000
-  mcp_tool="mcp__${server}__${tool}"
-
-  # Include any configured parameters in the tool instructions.
-  params_note=""
-  if [ -n "$params_json" ] && [ "$params_json" != "null" ] && [ "$params_json" != "{}" ]; then
-    params_note=" (extra params: ${params_json})"
-  fi
-
   agent_list="${agent_list}
-- **${name}**: call the \`${mcp_tool}\` tool.${params_note} (timeout: ${timeout}ms)"
-done < <(jq -r '.[] | [
+- **${name}**: \`${command}\` (timeout: ${timeout}ms)"
+done < <(jq -r '.[] | select((.command // "") != "") | [
   .name,
-  .server,
-  .tool,
-  (.timeout // empty),
-  (.params // {} | tostring)
+  .command,
+  (.timeout // empty)
 ] | @tsv' "$AGENTS_CONFIG" 2>/dev/null)
+
+if [[ -z "$agent_list" ]]; then
+  printf '%s\n' "[co-mux] No agent has a command in $AGENTS_CONFIG."
+  exit 0
+fi
 
 # Print the collaboration instructions for Claude Code.
 DIRECTIVE_FILE="$(dirname "$0")/co-directive.md"

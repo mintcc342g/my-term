@@ -1,6 +1,6 @@
 [Multi-Agent Collaboration Mode Active]
 
-The user's prompt contains `@co`. Follow this procedure exactly to coordinate parallel multi-agent collaboration via MCP tools.
+The user's prompt contains `@co`. Follow this procedure exactly to coordinate parallel multi-agent collaboration by running each agent's command with the Bash tool.
 
 ## Phase 1: Context Organization
 
@@ -12,14 +12,22 @@ Organize the context relevant to the user's question from the current conversati
 
 ## Phase 2: Round 1 — Initial Opinions
 
-Call the configured agents via MCP tools.
+Run each configured agent's command with the Bash tool, passing `[organized context + user prompt]` on stdin through a quoted heredoc:
 
-- For multiple agents: send all tool calls in a **single message** for parallel execution.
-- Do NOT use `run_in_background`. Use multiple foreground tool calls in parallel.
-- Pass `[organized context + user prompt]` as the `prompt` parameter to each agent.
-- If additional parameters are specified for an agent, pass them as well.
+```bash
+<agent command> <<'CO_PROMPT_EOF'
+[organized context + user prompt]
+CO_PROMPT_EOF
+```
 
 {{AGENT_LIST}}
+
+- For multiple agents: send all Bash calls in a **single message** for parallel execution.
+- Do NOT use `run_in_background`. Use multiple foreground Bash calls in parallel.
+- Set each Bash call's `timeout` to the agent's timeout.
+- Run the command exactly as listed. Add no flags other than `--resume` (Phase 3), and do not change the sandbox.
+- The output starts with `session_id: <id>`, then a `---` line, then the agent's final answer. Keep each agent's `session_id` for Phase 3.
+- Use only this output. Do not read the agent's session logs or transcripts, and do not rerun it to see its intermediate events.
 
 Wait for ALL agent responses to arrive before proceeding to the next phase. Do not write any final answer prematurely.
 
@@ -39,8 +47,8 @@ Compare Round 1 responses to detect disagreement.
   **Differences**: [specific points of disagreement]
 
 - Formulate your counter-argument or follow-up question for the disagreement, then re-query the agent.
-  - If the prior response included a `threadId`: use the `mcp__codex__codex-reply` tool with that `threadId` and your new `prompt`.
-  - If no `threadId`: re-invoke the original tool, including prior discussion context in `prompt`.
+  - If the prior output had a `session_id` other than `unknown`: run the same command with `--resume <session_id>` appended, passing only your new prompt on stdin. The agent keeps the earlier rounds in that session.
+  - Otherwise: run the original command again, including the prior discussion context in the prompt.
 - After receiving the agent's re-response, analyze for disagreement again.
 - If consensus is reached, end the loop and move to Phase 4.
 - Maximum 3 rounds. After round 3, if disagreement remains, proceed to Phase 4 with the disagreement noted explicitly.
@@ -59,9 +67,11 @@ Compose the final response in this format:
 
 ## Failure Handling
 
-If an agent fails (error / timeout):
+If an agent fails (non-zero exit, error message, or timeout):
 
 - You MUST explicitly state `[<agent name> failed]` in the output.
+- If the command is not found (`not found in PATH`, exit 127):
+  → advise: "Install Codex, or check that `codex` is on PATH."
 - If the error message contains auth-related keywords (`401`, `403`, `unauthorized`, `forbidden`, `invalid api key`, `token expired`):
   → advise: "Re-authenticate with `codex login` (the API key has expired or been disabled)."
 - For other errors (`500`, timeout, network, etc.):
