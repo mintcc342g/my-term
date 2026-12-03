@@ -3,14 +3,16 @@
 # Inject Claude Code collaboration instructions when a prompt contains @co.
 #
 # Use a synchronous UserPromptSubmit hook.
-# Match @co anywhere in the prompt.
+# Match @co unless ASCII identifier/path characters are attached to it: text in
+# any non-ASCII script may touch @co, while @common/... and user@company.com do not match.
 # Strip @co, read the agent configuration, and inject the collaboration instructions.
 # Claude Code runs the configured agent commands in parallel through Bash.
 #
 
 set -euo pipefail
 
-KEYWORD="@co"
+KEYWORD_AS_WORD_BASH='(^|[^A-Za-z0-9_.-])@co($|[^A-Za-z0-9_/-])'
+KEYWORD_AS_WORD_JQ='(?<![A-Za-z0-9_.-])@co(?![A-Za-z0-9_/-])\s*'
 AGENTS_CONFIG="$HOME/.claude/my-collab/co-agents.json"
 
 # Parse JSON from stdin.
@@ -22,13 +24,13 @@ else
   prompt="$raw_input"
 fi
 
-# Exit early when the prompt contains no @co.
-if [[ "$prompt" != *"$KEYWORD"* ]]; then
+# Exit early when the prompt contains no standalone @co.
+if [[ ! "$prompt" =~ $KEYWORD_AS_WORD_BASH ]]; then
   exit 0
 fi
 
 # Extract the prompt with @co removed.
-clean_prompt="$(printf '%s' "$prompt" | jq -Rrs 'gsub("@co\\s*"; "") | gsub("^\\s+|\\s+$"; "")')"
+clean_prompt="$(printf '%s' "$prompt" | jq -Rrs --arg keyword "$KEYWORD_AS_WORD_JQ" 'gsub($keyword; "") | gsub("^\\s+|\\s+$"; "")')"
 
 if [[ -z "$clean_prompt" || "$clean_prompt" == '""' ]]; then
   printf '%s\n' "[co-mux] Empty prompt."
