@@ -5,6 +5,9 @@
 #
 set -euo pipefail
 
+# Menus hide the cursor and turn terminal echo off; restore both however the script ends.
+trap 'printf "\033[?25h" > /dev/tty 2>/dev/null; stty sane < /dev/tty 2>/dev/null' EXIT
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Capture the installer language before ui.sh resets MYTERM_LANG.

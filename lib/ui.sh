@@ -92,6 +92,20 @@ ui_abort() {
   exit "${1:-0}"
 }
 
+# ── Menu terminal state ────────────────────────────────────────
+# ui_read_key switches to raw mode for one keypress only. Echo stays off for
+# the whole menu so keys that arrive while a frame is being drawn (held arrow
+# keys) are not printed below it as ^[[B.
+ui_enter_menu() {
+  printf '\033[?25l' > /dev/tty
+  stty -echo < /dev/tty 2>/dev/null || true
+}
+
+ui_leave_menu() {
+  stty echo < /dev/tty 2>/dev/null || true
+  printf '\033[?25h' > /dev/tty
+}
+
 # ── Generic arrow-key menu ──────────────────────────────────────
 # Usage: ui_menu "Title" result_var "item1" "item2" "item3" ...
 # Returns selected index (0-based) in result_var
@@ -117,8 +131,7 @@ ui_menu() {
     done
   fi
 
-  # Hide cursor
-  printf '\033[?25l' > /dev/tty
+  ui_enter_menu
 
   while true; do
     frame=$(
@@ -173,14 +186,14 @@ ui_menu() {
       up)    sel=$(( (sel - 1 + count) % count )) ;;
       down)  sel=$(( (sel + 1) % count )) ;;
       enter)
-        printf '\033[?25h' > /dev/tty
+        ui_leave_menu
         printf -v "$__result_var" '%s' "$sel"
         return 0
         ;;
       ignore) ;;
       interrupt) ui_abort 130 ;;
       q|esc)
-        printf '\033[?25h' > /dev/tty
+        ui_leave_menu
         printf -v "$__result_var" '%s' "255"
         return 0
         ;;
@@ -226,7 +239,7 @@ ui_checklist() {
   done
   count=${#focus_rows[@]}
   row_count=${#row_items[@]}
-  printf '\033[?25l' > /dev/tty
+  ui_enter_menu
   while true; do
     # Keep the footer visible even in a short terminal. Leave one spare line
     # to avoid scrolling the entire screen when printing the last newline.
@@ -312,7 +325,7 @@ ui_checklist() {
             1) printf -v "$__result_var" '%s' skip ;;
             2) ui_abort 0 ;;
           esac
-          printf '\033[?25h' > /dev/tty
+          ui_leave_menu
           return 0
         fi
         group=${row_groups[$focused_row]}; item=${row_items[$focused_row]}
@@ -336,7 +349,7 @@ ui_checklist() {
         ;;
       interrupt) ui_abort 130 ;;
       q|esc)
-        printf '\033[?25h' > /dev/tty
+        ui_leave_menu
         printf -v "$__result_var" '%s' skip
         return 0
         ;;
