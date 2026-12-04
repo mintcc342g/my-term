@@ -43,13 +43,23 @@ events="$work_dir/events.jsonl"
 last_message="$work_dir/last-message.md"
 stderr_log="$work_dir/stderr.log"
 
+# Prefer the read-only profile my-term installs, so a round runs under the
+# same profile family as an interactive session; fall back to plain read-only
+# mode when it is missing.
+codex_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+if grep -qF '[permissions.my-term-read-only]' "$codex_config" 2>/dev/null; then
+  read_only_override='default_permissions="my-term-read-only"'
+else
+  read_only_override='sandbox_mode="read-only"'
+fi
+
 # `exec resume` has no --sandbox flag. A -c override wins over the sandbox the
 # session restores (checked on codex-cli 0.172.0), so pin read-only on every
 # round in case the user's codex config defaults to something wider.
 if [[ -n "$session_id" ]]; then
-  codex_args=(exec resume "$session_id" -c 'sandbox_mode="read-only"')
+  codex_args=(exec resume "$session_id" -c "$read_only_override")
 else
-  codex_args=(exec -s read-only)
+  codex_args=(exec -c "$read_only_override")
 fi
 codex_args+=(--skip-git-repo-check --json -o "$last_message" -)
 

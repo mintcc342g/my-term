@@ -66,7 +66,7 @@ lang_delete_plan() {
   s+="     ~/.claude/my-hud, my-hooks, my-collab, my-wiki ${UI_DIM}(incl. your HUD theme / collab config)${UI_RESET}\n"
   s+="     #-- my-term: blocks in ~/.zshrc, ~/.zprofile, ~/.ssh/config\n"
   s+="     OPTIONAL instruction blocks in ~/.claude/CLAUDE.md\n"
-  s+="     Managed Codex AGENTS.md blocks and my-term @wk hook and files\n"
+  s+="     Managed Codex AGENTS.md blocks and my-term @wk and blocking hooks and files\n"
   s+="     my-term wk skills for installed agents\n"
   s+="     statusLine + my-term hooks in ~/.claude/settings.json\n"
   s+="     codex MCP entry in ~/.claude.json\n"

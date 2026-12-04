@@ -9,7 +9,7 @@
 ## 사전 작업
 
 - **macOS Command Line Tools** (`curl`, `git`): 설치돼 있어야 합니다. 없으면 인스톨러가 `xcode-select --install` 을 안내하고 종료합니다.
-- **Nerd Fonts v3.0.0 이상**: HUD 가 Material Design Icons codepoint(`U+F062C` 등)를 쓰기 때문에 v3 매핑이 필요합니다. 구버전 폰트는 아이콘이 깨집니다.
+- **Nerd Fonts v3.0.0 이상**: HUD 가 Material Design Icons codepoint(`U+F062C` 등)를 쓰기 때문에 v3+ 버전이 필요합니다. 구버전 폰트는 아이콘이 깨집니다.
 
 ## 설치
 
@@ -21,7 +21,7 @@ cd my-term
 
 인스톨러를 실행하면 가장 먼저 **표시 언어(한국어 / English / 日本語)** 를 고릅니다. 이후 모든 메뉴와 안내가 그 언어로 나옵니다. 메뉴는 화살표(↑↓)로 움직이고 Enter 로 선택하며, 단계마다 건너뛰기와 종료가 따로 있어 원하는 항목만 설치할 수 있습니다.
 
-각종 도구 단계에서는 CLI 도구·macOS 앱·DevOps 도구·패키지 매니저·IDE 및 편집기를 카테고리별 체크박스로 고릅니다. 처음에는 모두 미선택이며, ↑↓로 이동하고 Enter로 체크합니다. 각 카테고리의 `전부 설치`로 전체 선택·해제할 수 있습니다(`[-]`는 일부 선택). 목록 아래의 **설치 / 건너뛰기 / 종료** 행에서는 ←→로 이동하고 Enter로 실행합니다. 선택한 도구만 설치하며, television 셸 연동도 television을 선택했을 때만 설정합니다.
+각종 도구 단계에서는 CLI 도구·macOS 앱·DevOps 도구·패키지 매니저·IDE 및 편집기를 카테고리별 체크박스로 고릅니다. 처음에는 모두 미선택이며, ↑↓로 이동하고 Enter로 체크합니다. 각 카테고리의 `전부 설치`로 전체 선택·해제할 수 있습니다(`[-]`는 일부 선택). 목록 아래의 **설치 / 건너뛰기 / 종료** 행에서는 ←→로 이동하고 Enter로 실행합니다. 선택한 도구만 설치하며, television shell 연동도 television을 선택했을 때만 설정합니다.
 
 설치 후 새 터미널을 열거나, 현재 zsh 세션에서 아래 명령을 실행해 설정을 반영하세요.
 
@@ -151,9 +151,25 @@ ssh -T git@github.com
 
 ### 민감 파일·명령어 접근 차단
 
-- 기본적으로 `.env`, `.ssh`, `.pem`, `.key` 등 주요 민감 파일의 읽기·수정이 차단돼 있습니다.
-- 클라우드/인프라 조작 명령어인 `aws`, `kubectl` 의 실행도 차단돼 있습니다.
-- Claude 차단 규칙은 `my-claude/settings/permissions.json`에서 관리합니다. Codex는 `my-codex/settings/permissions.json`의 권한 프로필을 자체 설정 기능으로 적용하고, `my-codex/rules/my-term.rules`를 복사합니다. 설치·업데이트에 Python은 필요하지 않습니다. Codex에 별도의 기본 샌드박스나 권한 프로필이 있으면 충돌을 알리고 해당 설정을 보존합니다.
+에이전트가 `.env`, `.ssh`, `*.pem`, `*.key` 같은 민감 파일을 직접 열거나 `aws`, `kubectl`을 직접 실행하지 못하게 막습니다. Claude와 Codex에 같은 목록을 씁니다.
+
+- 차단 목록은 `my-ai/permissions/permissions.json` 하나입니다. 고친 뒤 Update를 돌리면 양쪽에 반영됩니다.
+- shell 명령은 두 에이전트가 함께 쓰는 훅이 실행 직전에 검사합니다. 명령에 목록의 이름이 나오면 거부하고, `grep -r`이나 `tar`처럼 폴더를 통째로 읽는 명령은 그 폴더에 민감 파일이 있으면 거부합니다.
+- 파일 도구도 같은 목록으로 막습니다. Claude는 `permissions.deny` 규칙을, Codex는 같은 훅을 씁니다.
+- Codex 훅은 `/hooks`에서 승인해야 켜집니다. Update로 훅 등록이 바뀌면 다시 승인합니다.
+- Codex에 기본 샌드박스나 권한 프로필을 따로 두었다면 그 설정은 그대로 두고 훅과 명령 규칙만 넣습니다.
+
+#### 막지 않는 것
+
+에이전트가 무심코 비밀을 여는 일을 막는 정도의 장치입니다. 작업이 끊기지 않도록 아래 두 가지는 막지 않습니다.
+
+- 에이전트가 실행한 프로그램이 파일을 읽는 것. 테스트가 `.env`를 읽거나 `curl`이 인증서를 읽는 일은 그대로 됩니다.
+- 이름이 드러나지 않는 접근. 경로를 변수로 조립하거나 스크립트 안에서 파일을 열면 훅이 알아채지 못합니다.
+
+이것까지 막으려면 OS 차원에서 차단해야 하고, 그러면 테스트나 `curl`도 같이 막힙니다. 필요하면 직접 설정을 더하세요.
+
+- Claude: `/sandbox`로 샌드박스를 켭니다. `curl`이 읽는 인증서 경로는 `sandbox.filesystem.allowRead`에, `@co`가 쓰는 `codex-exec.sh`는 `sandbox.excludedCommands`에 넣어야 합니다.
+- Codex: `config.toml`에 `deny` 경로를 적은 권한 프로필을 만들어 `default_permissions`로 지정합니다.
 
 ## 각 프로그램 설정값
 
@@ -389,11 +405,27 @@ All three forms use the same vault and `schema.md`. Review and trust `my-term wk
 3. Change theme: Theme → pick a theme → Save & Exit
 4. Toggle sections: Workspace, Claude, Codex individually
 
-### Sensitive-file and command access blocking
+### Blocking sensitive files and commands
 
-- By default, reading/editing of major sensitive files (`.env`, `.ssh`, `.pem`, `.key`, etc.) is blocked.
-- Running the cloud/infra commands `aws` and `kubectl` is also blocked.
-- Claude deny rules live in `my-claude/settings/permissions.json`. Codex applies the profile in `my-codex/settings/permissions.json` through its own configuration editor and copies `my-codex/rules/my-term.rules`. Install and Update need no Python for permissions. The installer reports conflicts with an existing default sandbox or profile and preserves that configuration.
+my-term stops the agents from reading sensitive files (`.env`, `.ssh`, `*.pem`, `*.key`, and similar) and from running `aws` or `kubectl`. Claude and Codex use the same deny list.
+
+- The list lives in `my-ai/permissions/permissions.json`. Edit it, run Update, and both agents pick up the change.
+- Shell commands go through a hook that both agents share. It rejects any command that names a listed item, as well as commands that read a whole directory (`grep -r`, `tar`) if a sensitive file is inside.
+- File tools are covered too: Claude through `permissions.deny` rules, Codex through the same hook.
+- Codex won't run the hook until you approve it under `/hooks`. Approve it again if an Update changes its registration.
+- If you already have a default sandbox or permission profile in Codex, my-term leaves it alone and only adds the hook and the command rules.
+
+#### Limitations
+
+This is a safety net for accidental reads, not a hard boundary. Two things get through by design, so that normal work isn't interrupted:
+
+- Programs the agent runs can still read these files. Your tests can load `.env`, and `curl` can read its CA certificates.
+- Indirect access isn't detected. The hook only sees the command line, so a path built from variables or a file opened inside a script goes unnoticed.
+
+Closing these gaps requires OS-level blocking, which also breaks tests and `curl`. If you need it:
+
+- **Claude**: enable the sandbox with `/sandbox`. Add the CA certificate paths `curl` needs to `sandbox.filesystem.allowRead`, and the `codex-exec.sh` command used by `@co` to `sandbox.excludedCommands`.
+- **Codex**: create a permission profile in `config.toml` that marks the paths as `deny`, and set it as `default_permissions`.
 
 ## Per-app settings
 
@@ -631,13 +663,27 @@ ssh -T git@github.com
 3. テーマ変更: Theme → 好きなテーマ → Save & Exit
 4. セクションの on/off: Workspace, Claude, Codex をそれぞれトグル
 
-### 機密ファイル・コマンドへのアクセス遮断
+### 機密ファイル・コマンドへのアクセス制限
 
-- デフォルトで `.env`、`.ssh`、`.pem`、`.key` など主要な機密ファイルの読み取り・編集が遮断されています。
-- クラウド/インフラ操作コマンドの `aws`、`kubectl` の実行も遮断されています。
-- Claude の拒否ルールは `my-claude/settings/permissions.json` で管理します。Codex は `my-codex/settings/permissions.json` のプロファイルを自身の設定機能で適用し、`my-codex/rules/my-term.rules` をコピーします。インストールとアップデートに Python は不要です。既定のサンドボックスや権限プロファイルが競合する場合は通知し、既存設定を保持します。
+エージェントが `.env`、`.ssh`、`*.pem`、`*.key` などの機密ファイルを読んだり、`aws` や `kubectl` を実行したりするのを防ぎます。リストは Claude と Codex で共通です。
 
-<a id="ja-per-app-settings"></a>
+- リストは `my-ai/permissions/permissions.json` にあります。書き換えて Update を実行すれば、両方に反映されます。
+- シェルコマンドは、共通のフックが実行前に確認します。リストにある名前を含むコマンドは通しません。`grep -r` や `tar` のようにフォルダごと読むコマンドも、中に機密ファイルがあれば止めます。
+- ファイル操作ツールも同じリストで防ぎます。Claude は `permissions.deny` ルール、Codex は同じフックです。
+- Codex のフックは `/hooks` で承認するまで動きません。Update で登録内容が変わったら、もう一度承認してください。
+- Codex にサンドボックスや権限プロファイルをすでに設定している場合、そちらには手を付けず、フックとコマンドルールだけを追加します。
+
+#### 制限事項
+
+うっかり機密情報を読んでしまう事故を防ぐための仕組みで、完全な防御ではありません。作業を止めないために、次の 2 つは防いでいません。
+
+- エージェントが実行したプログラムからの読み取り。テストは `.env` を読めますし、`curl` も証明書を読めます。
+- 名前が出てこないアクセス。フックが見るのはコマンドの文字列だけなので、変数で組み立てたパスや、スクリプトの中で開くファイルには気づけません。
+
+ここまで防ぐには OS レベルの制限が必要ですが、そうするとテストや `curl` も動かなくなります。それでも必要なら、次の設定を足してください。
+
+- Claude は `/sandbox` でサンドボックスを有効にします。`curl` が読む証明書のパスを `sandbox.filesystem.allowRead` に、`@co` が使う `codex-exec.sh` を `sandbox.excludedCommands` に追加してください。
+- Codex は `config.toml` に、対象のパスを `deny` にした権限プロファイルを作り、`default_permissions` に指定します。
 
 ## 各プログラムの設定値
 

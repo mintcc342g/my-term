@@ -67,7 +67,7 @@ lang_delete_plan() {
   s+="     ~/.claude/my-hud, my-hooks, my-collab, my-wiki ${UI_DIM}(自分で変えた HUD テーマ・collab 設定を含む)${UI_RESET}\n"
   s+="     ~/.zshrc, ~/.zprofile, ~/.ssh/config の #-- my-term: ブロック\n"
   s+="     ~/.claude/CLAUDE.md の OPTIONAL 指示ブロック\n"
-  s+="     Codex AGENTS.md の管理ブロック、my-term の @wk フックとファイル\n"
+  s+="     Codex AGENTS.md の管理ブロック、my-term の @wk フック・遮断フックとファイル\n"
   s+="     インストール済みエージェントの my-term wk スキル\n"
   s+="     ~/.claude/settings.json の statusLine + my-term フック\n"
   s+="     ~/.claude.json の codex MCP エントリ\n"

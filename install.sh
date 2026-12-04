@@ -16,6 +16,7 @@ log_done()  { echo "${GREEN_BOLD}✔${RESET} $*"; }
 source "$SCRIPT_DIR/lib/ui.sh"
 source "$SCRIPT_DIR/lib/rc-block.sh"
 source "$SCRIPT_DIR/lib/instructions-block.sh"
+source "$SCRIPT_DIR/lib/permissions.sh"
 source "$SCRIPT_DIR/installers/required.sh"
 source "$SCRIPT_DIR/installers/convenience.sh"
 source "$SCRIPT_DIR/installers/git-ssh.sh"

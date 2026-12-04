@@ -301,6 +301,8 @@ _sync_claude_files() {
   mkdir -p "$HOME/.claude/my-hooks"
   chmod 700 "$HOME/.claude/my-hooks"
   cp -f "$SCRIPT_DIR/my-claude/hooks/"* "$HOME/.claude/my-hooks/"
+  perm_install_command_hook "$HOME/.claude/my-hooks" \
+    || log_fail "Could not install the command-blocking hook."
   chmod +x "$HOME/.claude/my-hooks/"*.sh
 
   # collab — agents config + hook script (verbatim) + the directive with its
@@ -332,14 +334,18 @@ _sync_claude_files() {
   tmp="$(mktemp)"
   cp "$SETTINGS" "$tmp"
 
-  # permissions.deny: union (add new items, keep existing)
-  local permissions="$SCRIPT_DIR/my-claude/settings/permissions.json"
-  if jq -e '.deny' "$permissions" >/dev/null 2>&1; then
-    local perm_tmp
+  # permissions.deny: replace the rules my-term rendered last time with the
+  # current render, and keep every rule the user added themselves.
+  local deny_rules previous_rules perm_tmp
+  local managed_deny="$HOME/.claude/my-hooks/managed-deny.json"
+  if deny_rules="$(perm_claude_deny)"; then
+    previous_rules="$(jq -ce 'arrays' "$managed_deny" 2>/dev/null)" || previous_rules='[]'
     perm_tmp=$(mktemp)
-    jq -s '.[0].permissions.deny as $user | .[1].deny as $proj |
-      .[0] | .permissions.deny = (($user // []) + ($proj // []) | unique)
-    ' "$tmp" "$permissions" > "$perm_tmp" && mv "$perm_tmp" "$tmp"
+    jq --argjson proj "$deny_rules" --argjson previous "$previous_rules" \
+      '.permissions.deny = (((.permissions.deny // []) - $previous) + $proj | unique)' \
+      "$tmp" > "$perm_tmp" && mv "$perm_tmp" "$tmp"
+  else
+    log_fail "Could not render the shared deny list — permissions.deny left unchanged."
   fi
 
   # hooks: migrate legacy paths + add-only merge (never modify existing hooks)
@@ -363,7 +369,9 @@ _sync_claude_files() {
       rm -f "$rw_tmp"
     fi
 
-    # Step 2: Add-only merge — add missing categories/groups, never touch existing
+    # Step 2: Add-only merge — add missing categories, groups and commands;
+    # never change or remove what is already there. A group whose matcher the
+    # user already has receives only the commands missing from that event.
     local hooks_tmp
     hooks_tmp=$(mktemp)
     if jq -s '
@@ -376,8 +384,12 @@ _sync_claude_files() {
           reduce ($proj.hooks[$cat][]?) as $pg (
             .;
             ($pg.matcher // "") as $m |
-            if ([.hooks[$cat][]? | .matcher // ""] | index($m)) then
-              .
+            ([.hooks[$cat][]? | .matcher // ""] | index($m)) as $existing |
+            if $existing != null then
+              [.hooks[$cat][]?.hooks[]?.command] as $installed |
+              .hooks[$cat][$existing].hooks += [
+                $pg.hooks[]? | select(.command as $cmd | $installed | index($cmd) | not)
+              ]
             else
               .hooks[$cat] += [$pg]
             end
@@ -402,6 +414,9 @@ _sync_claude_files() {
   # statusLine: skip (handled by HUD installer separately)
 
   mv "$tmp" "$SETTINGS"
+  if [ -n "${deny_rules:-}" ]; then
+    printf '%s\n' "$deny_rules" > "$managed_deny"
+  fi
 
   umask "$_old_umask"
   log_done "claude settings configured."

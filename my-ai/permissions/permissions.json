@@ -1,0 +1,45 @@
+{
+  "files": [
+    ".env",
+    ".env.local",
+    ".zprofile",
+    ".zshrc",
+    ".zsh_history",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    ".git-credentials",
+    ".kube/config",
+    ".docker/config.json",
+    ".config/gh/hosts.yml",
+    ".codex/auth.json"
+  ],
+  "directories": [
+    ".ssh",
+    ".aws",
+    ".gcp",
+    ".gnupg",
+    ".codex/sessions",
+    "secrets"
+  ],
+  "globs": [
+    ".env.*",
+    ".credentials*",
+    ".secret*",
+    "*.pem",
+    "*.key"
+  ],
+  "commands": [
+    "aws",
+    "kubectl"
+  ],
+  "commandWrappers": [
+    "env",
+    "command",
+    "exec",
+    "sudo",
+    "xargs",
+    "nohup",
+    "time"
+  ]
+}

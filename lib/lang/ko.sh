@@ -29,7 +29,7 @@ L_MENU_EXIT="✗ 종료"
 L_STEP_CONVENIENCE="각종 도구"
 L_STEP_GIT_SSH="Git SSH 키 (멀티 계정)"
 L_STEP_OMZ="Oh-my-zsh + zsh 플러그인"
-L_STEP_THEME="셸 테마 (newro)"
+L_STEP_THEME="shell 테마 (newro)"
 L_STEP_LANGUAGE_TOOLS="언어 관리 도구"
 
 # Optional tool checkboxes
@@ -54,7 +54,7 @@ L_DONE_RESTART_CC="적용하려면 Claude Code 세션을 다시 시작하세요.
 
 # Escape the dollar sign to keep the HOME variable literal in colorized instructions.
 lang_done_source_zshrc() {
-  printf "  ${UI_YELLOW_BOLD}'source \${HOME}/.zprofile && source \${HOME}/.zshrc'${UI_RESET} 를 실행하거나 셸을 ${UI_YELLOW_BOLD}다시 시작${UI_RESET}하세요.\n\n"
+  printf "  ${UI_YELLOW_BOLD}'source \${HOME}/.zprofile && source \${HOME}/.zshrc'${UI_RESET} 를 실행하거나 shell을 ${UI_YELLOW_BOLD}다시 시작${UI_RESET}하세요.\n\n"
 }
 
 # Delete confirmation (delete_ai_tools in ai-tools.sh)
@@ -67,7 +67,7 @@ lang_delete_plan() {
   s+="     ~/.claude/my-hud, my-hooks, my-collab, my-wiki ${UI_DIM}(직접 바꾼 HUD 테마·collab 설정 포함)${UI_RESET}\n"
   s+="     ~/.zshrc, ~/.zprofile, ~/.ssh/config 의 #-- my-term: 블록\n"
   s+="     ~/.claude/CLAUDE.md 의 OPTIONAL 지시문 블록\n"
-  s+="     Codex AGENTS.md 의 관리 지침과 my-term @wk 훅 및 파일\n"
+  s+="     Codex AGENTS.md 의 관리 지침과 my-term @wk 훅·차단 훅 및 파일\n"
   s+="     설치된 에이전트의 my-term wk 스킬\n"
   s+="     ~/.claude/settings.json 의 statusLine + my-term 훅\n"
   s+="     ~/.claude.json 의 codex MCP 항목\n"
