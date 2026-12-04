@@ -628,14 +628,14 @@ _install_hud() {
 # prompts, no interactive HUD configure — just file sync. Idempotent.
 update_ai_tools() {
   log_start "Updating AI tools config from this repo…"
-  local wiki_path
-  wiki_path="$(_configured_wiki_path)"
+  local wiki_paths
+  wiki_paths="$(_available_wiki_paths)"
 
   if command -v claude &>/dev/null; then
     _sync_claude_files
     _remove_legacy_codex_mcp
-    if [ -n "$wiki_path" ] && [ -d "$wiki_path" ]; then
-      _sync_claude_wiki "$wiki_path"
+    if [ -n "$wiki_paths" ]; then
+      _sync_claude_wiki
     fi
     if [ -f "$HOME/.claude/my-hud/configure.sh" ] \
        || [ -f "$HOME/.claude/my-hud/statusline.sh" ] \
@@ -649,8 +649,8 @@ update_ai_tools() {
 
   if command -v codex &>/dev/null; then
     _sync_codex_files
-    if [ -n "$wiki_path" ] && [ -d "$wiki_path" ]; then
-      _sync_codex_wiki "$wiki_path"
+    if [ -n "$wiki_paths" ]; then
+      _sync_codex_wiki
     fi
   else
     log_step "Codex not installed — skipping Codex config sync."
@@ -660,12 +660,16 @@ update_ai_tools() {
     _sync_herdr_config update || return 1
   fi
 
-  if [ -n "$wiki_path" ] && { command -v claude &>/dev/null || command -v codex &>/dev/null; }; then
-    if [ -d "$wiki_path" ]; then
-      _install_wiki_defaults "$wiki_path"
-    else
-      log_fail "Wiki folder unavailable: $wiki_path"
-    fi
+  if command -v claude &>/dev/null || command -v codex &>/dev/null; then
+    local name wiki_path root
+    while IFS=$'\t' read -r name wiki_path root; do
+      [ -n "$wiki_path" ] || continue
+      if [ -d "$wiki_path" ]; then
+        _install_wiki_defaults "$wiki_path"
+      else
+        log_fail "Wiki directory unavailable: $wiki_path"
+      fi
+    done < <(_configured_wikis)
   fi
 }
 

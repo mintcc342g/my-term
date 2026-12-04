@@ -18,7 +18,7 @@ L_MENU_TITLE="my-term 설치 도구"
 L_MENU_INSTALL="설치"
 L_MENU_UPDATE="업데이트"
 L_UPDATE_REVIEW_TITLE="업데이트 전 확인"
-L_UPDATE_WARNING="  ${UI_YELLOW_BOLD}⚠ 진행하면 설치된 앱의 설정을 다음과 같이 바꿉니다.${UI_RESET}\n\n  Herdr · Ghostty       설정 파일이 다르면 백업한 뒤 교체합니다.\n  LazyVim               바뀐 설정이 있으면 기존 폴더를 백업하고 반영합니다.\n  Claude Code · Codex   설치된 도구의 설정을 갱신합니다.\n  my-term Claude HUD    기존 HUD 설정을 갱신합니다.\n  my-term wk            보관함 경로가 설정돼 있으면 훅과 스킬을 갱신합니다."
+L_UPDATE_WARNING="  ${UI_YELLOW_BOLD}⚠ 진행하면 설치된 앱의 설정을 다음과 같이 바꿉니다.${UI_RESET}\n\n  Herdr · Ghostty       설정 파일이 다르면 백업한 뒤 교체합니다.\n  LazyVim               바뀐 설정이 있으면 기존 디렉토리를 백업하고 반영합니다.\n  Claude Code · Codex   설치된 도구의 설정을 갱신합니다.\n  my-term Claude HUD    기존 HUD 설정을 갱신합니다.\n  my-term wk            보관함 경로가 설정돼 있으면 훅과 스킬을 갱신합니다."
 L_UPDATE_BACK="↩ 뒤로"
 L_UPDATE_PROCEED="✓ 설정 업데이트"
 L_MENU_HUD_CONFIG="HUD 설정"
@@ -214,7 +214,19 @@ L_OBS_STORAGE_TITLE="위키 저장 방식"
 L_OBS_STORAGE_LOCAL="로컬"
 L_OBS_CANCELLED="Obsidian 위키 설정을 취소했습니다."
 L_OBS_WIKIPATH_LABEL="위키 경로: "
-L_OBS_EMPTY_PATH="위키 경로를 입력하지 않아 위키 설정을 건너뜁니다."
+L_OBS_NAME_LABEL="위키 이름: "
+L_OBS_ROOT_LABEL="대상 디렉토리: "
+L_OBS_MANAGE_TITLE="위키 관리"
+L_OBS_ADD="위키 등록"
+L_OBS_EDIT="위키 수정"
+L_OBS_EDIT_NOTE="수정할 위키를 고르세요."
+L_OBS_REMOVE="위키 삭제"
+L_OBS_DONE="✓ 저장하고 계속"
+L_OBS_REMOVE_TITLE="삭제할 위키"
+L_OBS_REMOVE_NOTE="목록에서만 빼고, 로컬 저장소는 그대로 둡니다."
+L_OBS_COL_NAME="위키 이름"
+L_OBS_COL_PATH="위키 저장 경로"
+L_OBS_COL_ROOT="대상 디렉토리"
 L_OBS_PLUGIN_HINT="Claude Code 를 처음 실행한 뒤 obsidian-skills 플러그인을 직접 설치하세요:"
 
 # Vault path instructions. Storage values are 0 for local, 1 for iCloud, and 2 for Git.
@@ -237,6 +249,25 @@ lang_obs_wikipath_help() {
       echo -e " ${UI_DIM}     예) ~/Documents/my-notes${UI_RESET}\n" > /dev/tty
       ;;
   esac
+}
+
+lang_obs_name_help() {
+  echo -e "${UI_BLUE_BOLD} 위키 이름${UI_RESET}" > /dev/tty
+  echo -e " ─────────────────────" > /dev/tty
+  echo -e " ${UI_DIM}대화에서 위키를 지정할 때 부를 이름을 입력하세요.${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}  예) works, my${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}이미 등록된 이름을 입력하면 그 위키의 설정을 바꿉니다.${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}비워 두고 Enter 를 누르면 돌아갑니다.${UI_RESET}\n" > /dev/tty
+}
+
+lang_obs_root_help() {
+  local name="$1"
+  echo -e "${UI_BLUE_BOLD} 대상 디렉토리${UI_RESET}" > /dev/tty
+  echo -e " ─────────────────────" > /dev/tty
+  echo -e " ${UI_DIM}'${name}' 위키가 맡을 프로젝트들의 상위 디렉토리 경로 (Tab 자동완성).${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}   예) ~/Documents/works${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}해당 경로(및 하위)에서 @wk 를 쓰면 '${name}' 위키가 자동 선택됩니다.${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}비워 두면 이름으로 지정할 때만 사용합니다.${UI_RESET}\n" > /dev/tty
 }
 
 # AI tools (ai-tools.sh)

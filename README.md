@@ -127,7 +127,7 @@ ssh -T git@github.com
 
 ### Obsidian 위키 호출
 
-설치 메뉴에서 **Obsidian**을 선택해 위키 폴더를 지정합니다. 위키를 이미 설정했다면 **Update**가 기존 경로를 사용해 설치된 CLI에 `wk` 스킬과 훅을 배포합니다.
+설치 메뉴에서 **Obsidian**을 선택해 위키를 등록합니다. 위키마다 이름, 위키 디렉토리, 대상 디렉토리를 입력하며 여러 개를 등록할 수 있습니다. 위키를 이미 설정했다면 **Update**가 등록된 위키를 사용해 설치된 CLI에 `wk` 스킬과 훅을 배포합니다.
 
 | 호출 방식 | 입력 예 |
 |---|---|
@@ -135,7 +135,15 @@ ssh -T git@github.com
 | Claude Code 스킬 | `/wk 지난 회의 기록을 찾아줘` |
 | Codex 스킬 | `지난 회의 기록을 찾아줘. $wk` |
 
-세 방식은 같은 위키 폴더와 `schema.md`를 사용합니다. Codex의 `/hooks`에서 `my-term wk`를 검토하고 신뢰한 뒤 `@wk`를 사용합니다. `$wk` 스킬은 훅 신뢰 절차 없이 사용할 수 있습니다.
+위키는 다음 순서로 고릅니다.
+
+- 요청에서 위키를 이름이나 경로로 지정하면 그 위키를 씁니다. 예) `이 내용을 works 위키에 저장해줘 @wk`
+- 지정하지 않으면 현재 작업 디렉토리를 포함하는 대상 디렉토리의 위키를 씁니다.
+- 맞는 위키가 없으면 검색은 모든 위키에서 하고, 저장은 어느 위키에 할지 되묻습니다.
+
+등록한 위키는 `~/.config/my-term/wikis`에 `이름<Tab>위키 디렉토리<Tab>대상 디렉토리` 형식으로 한 줄씩 저장됩니다. 위키를 빼려면 **Obsidian** 단계의 위키 관리 메뉴에서 삭제합니다. 목록에서만 빠지고 로컬 저장소는 그대로 남습니다.
+
+세 방식은 같은 위키 목록과 각 위키의 `schema.md`를 사용합니다. Codex의 `/hooks`에서 `my-term wk`를 검토하고 신뢰한 뒤 `@wk`를 사용합니다. `$wk` 스킬은 훅 신뢰 절차 없이 사용할 수 있습니다.
 
 ### HUD Statusline
 
@@ -154,7 +162,7 @@ ssh -T git@github.com
 에이전트가 `.env`, `.ssh`, `*.pem`, `*.key` 같은 민감 파일을 직접 열거나 `aws`, `kubectl`을 직접 실행하지 못하게 막습니다. Claude와 Codex에 같은 목록을 씁니다.
 
 - 차단 목록은 `my-ai/permissions/permissions.json` 하나입니다. 고친 뒤 Update를 돌리면 양쪽에 반영됩니다.
-- shell 명령은 두 에이전트가 함께 쓰는 훅이 실행 직전에 검사합니다. 명령에 목록의 이름이 나오면 거부하고, `grep -r`이나 `tar`처럼 폴더를 통째로 읽는 명령은 그 폴더에 민감 파일이 있으면 거부합니다.
+- shell 명령은 두 에이전트가 함께 쓰는 훅이 실행 직전에 검사합니다. 명령에 목록의 이름이 나오면 거부하고, `grep -r`이나 `tar`처럼 디렉토리를 통째로 읽는 명령은 그 디렉토리에 민감 파일이 있으면 거부합니다.
 - 파일 도구도 같은 목록으로 막습니다. Claude는 `permissions.deny` 규칙을, Codex는 같은 훅을 씁니다.
 - Codex 훅은 `/hooks`에서 승인해야 켜집니다. Update로 훅 등록이 바뀌면 다시 승인합니다.
 - Codex에 기본 샌드박스나 권한 프로필을 따로 두었다면 그 설정은 그대로 두고 훅과 명령 규칙만 넣습니다.
@@ -383,7 +391,7 @@ Syncs the config in `my-claude/` into `~/.claude`.
 
 ### Use the Obsidian wiki
 
-Select **Obsidian** in the installer and choose a vault folder. If you already configured a vault, **Update** uses that path to deploy the `wk` skill and hook to the installed CLIs.
+Select **Obsidian** in the installer and register your vaults. Each vault takes a name, a vault directory, and a target directory, and you can register several. If you already configured vaults, **Update** uses them to deploy the `wk` skill and hook to the installed CLIs.
 
 | Invocation | Example |
 |---|---|
@@ -391,7 +399,15 @@ Select **Obsidian** in the installer and choose a vault folder. If you already c
 | Claude Code skill | `/wk Find the last meeting notes` |
 | Codex skill | `Use $wk to find the last meeting notes` |
 
-All three forms use the same vault and `schema.md`. Review and trust `my-term wk` in Codex’s `/hooks` before using `@wk`. The `$wk` skill is available without hook approval.
+The vault is chosen in this order.
+
+- If the request names a vault by name or path, that vault is used. e.g. `Save this to the works vault @wk`
+- Otherwise the vault whose target directory contains the current working directory is used.
+- If no vault matches, searches cover every vault and the agent asks which vault to write to.
+
+Registered vaults are stored in `~/.config/my-term/wikis`, one `name<Tab>vault directory<Tab>target directory` line each. To drop a vault, remove it from the manage menu in the **Obsidian** step. It is only unregistered; the local repository is kept.
+
+All three forms use the same vault list and each vault's `schema.md`. Review and trust `my-term wk` in Codex’s `/hooks` before using `@wk`. The `$wk` skill is available without hook approval.
 
 ### HUD statusline
 
@@ -641,7 +657,7 @@ ssh -T git@github.com
 
 ### Obsidian の保管庫を使う
 
-インストーラーで **Obsidian** を選び、保管庫のフォルダーを指定します。設定済みの場合は **Update** がそのパスを使い、インストール済みの CLI に `wk` スキルとフックを配置します。
+インストーラーで **Obsidian** を選び、保管庫を登録します。保管庫ごとに名前、保管庫のディレクトリ、対象ディレクトリを入力し、複数登録できます。設定済みの場合は **Update** が登録済みの保管庫を使い、インストール済みの CLI に `wk` スキルとフックを配置します。
 
 | 呼び出し方法 | 入力例 |
 |---|---|
@@ -649,7 +665,15 @@ ssh -T git@github.com
 | Claude Code のスキル | `/wk 前回の議事録を探して` |
 | Codex のスキル | `$wk で前回の議事録を探して` |
 
-どの方法でも同じ保管庫と `schema.md` を使います。Codex で `@wk` を使う前に、`/hooks` で `my-term wk` を確認して信頼します。`$wk` スキルはフックの承認なしで使えます。
+保管庫は次の順で選ばれます。
+
+- 依頼の中で保管庫を名前かパスで指定すると、その保管庫を使います。例) `この内容を works の保管庫に保存して @wk`
+- 指定がなければ、現在の作業ディレクトリを含む対象ディレクトリの保管庫を使います。
+- 該当する保管庫がなければ、検索はすべての保管庫で行い、保存はどの保管庫にするか確認します。
+
+登録した保管庫は `~/.config/my-term/wikis` に `名前<Tab>保管庫ディレクトリ<Tab>対象ディレクトリ` の形式で 1 行ずつ保存されます。保管庫を外すには、**Obsidian** ステップの管理メニューで削除します。一覧から外れるだけで、ローカルリポジトリは残ります。
+
+どの方法でも同じ保管庫の一覧と、各保管庫の `schema.md` を使います。Codex で `@wk` を使う前に、`/hooks` で `my-term wk` を確認して信頼します。`$wk` スキルはフックの承認なしで使えます。
 
 ### HUD ステータスライン
 
@@ -668,7 +692,7 @@ ssh -T git@github.com
 エージェントが `.env`、`.ssh`、`*.pem`、`*.key` などの機密ファイルを読んだり、`aws` や `kubectl` を実行したりするのを防ぎます。リストは Claude と Codex で共通です。
 
 - リストは `my-ai/permissions/permissions.json` にあります。書き換えて Update を実行すれば、両方に反映されます。
-- シェルコマンドは、共通のフックが実行前に確認します。リストにある名前を含むコマンドは通しません。`grep -r` や `tar` のようにフォルダごと読むコマンドも、中に機密ファイルがあれば止めます。
+- シェルコマンドは、共通のフックが実行前に確認します。リストにある名前を含むコマンドは通しません。`grep -r` や `tar` のようにディレクトリごと読むコマンドも、中に機密ファイルがあれば止めます。
 - ファイル操作ツールも同じリストで防ぎます。Claude は `permissions.deny` ルール、Codex は同じフックです。
 - Codex のフックは `/hooks` で承認するまで動きません。Update で登録内容が変わったら、もう一度承認してください。
 - Codex にサンドボックスや権限プロファイルをすでに設定している場合、そちらには手を付けず、フックとコマンドルールだけを追加します。

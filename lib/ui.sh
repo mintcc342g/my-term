@@ -151,6 +151,12 @@ ui_menu() {
         echo ""
       fi
 
+      # Optional lines printed directly above the items, such as column
+      # headings for table-like rows. Same inline auto-scoping as the notes.
+      if [ -n "${UI_MENU_HEADER:-}" ]; then
+        echo "${UI_MENU_HEADER}"
+      fi
+
       local UI_CYAN=$'\033[36;1m'
       for i in "${!items[@]}"; do
         local num=$((i + 1))

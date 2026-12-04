@@ -17,7 +17,7 @@ L_MENU_TITLE="my-term installer"
 L_MENU_INSTALL="Install"
 L_MENU_UPDATE="Update"
 L_UPDATE_REVIEW_TITLE="Review update"
-L_UPDATE_WARNING="  ${UI_YELLOW_BOLD}⚠ Continuing changes settings for installed apps.${UI_RESET}\n\n  Herdr · Ghostty            Back up and replace config files that differ.\n  LazyVim                    Back up its config folder if settings have changed.\n  Claude Code · Codex        Update settings for installed tools.\n  my-term Claude HUD         Update the existing HUD settings.\n  my-term wk                 Update hooks and skills if a vault path is configured."
+L_UPDATE_WARNING="  ${UI_YELLOW_BOLD}⚠ Continuing changes settings for installed apps.${UI_RESET}\n\n  Herdr · Ghostty            Back up and replace config files that differ.\n  LazyVim                    Back up its config directory if settings have changed.\n  Claude Code · Codex        Update settings for installed tools.\n  my-term Claude HUD         Update the existing HUD settings.\n  my-term wk                 Update hooks and skills if a vault path is configured."
 L_UPDATE_BACK="↩ Back"
 L_UPDATE_PROCEED="✓ Apply settings update"
 L_MENU_HUD_CONFIG="HUD configure"
@@ -213,7 +213,19 @@ L_OBS_STORAGE_TITLE="Wiki storage type"
 L_OBS_STORAGE_LOCAL="Local"
 L_OBS_CANCELLED="Obsidian wiki setup cancelled."
 L_OBS_WIKIPATH_LABEL="wiki path: "
-L_OBS_EMPTY_PATH="Empty wiki path. Skipping wiki setup."
+L_OBS_NAME_LABEL="wiki name: "
+L_OBS_ROOT_LABEL="target directory: "
+L_OBS_MANAGE_TITLE="Manage wikis"
+L_OBS_ADD="Register a wiki"
+L_OBS_EDIT="Edit a wiki"
+L_OBS_EDIT_NOTE="Pick the wiki to edit."
+L_OBS_REMOVE="Remove a wiki"
+L_OBS_DONE="✓ Save and continue"
+L_OBS_REMOVE_TITLE="Wiki to remove"
+L_OBS_REMOVE_NOTE="Only unregisters it; the local repository is kept."
+L_OBS_COL_NAME="Wiki name"
+L_OBS_COL_PATH="Wiki directory"
+L_OBS_COL_ROOT="Target directory"
 L_OBS_PLUGIN_HINT="After first Claude Code launch, manually install the obsidian-skills plugin:"
 
 # wiki path help screen (storage: 0=local 1=icloud 2=git).
@@ -236,6 +248,25 @@ lang_obs_wikipath_help() {
       echo -e " ${UI_DIM}     e.g. ~/Documents/my-notes${UI_RESET}\n" > /dev/tty
       ;;
   esac
+}
+
+lang_obs_name_help() {
+  echo -e "${UI_BLUE_BOLD} Wiki name${UI_RESET}" > /dev/tty
+  echo -e " ─────────────────────" > /dev/tty
+  echo -e " ${UI_DIM}Enter the name you will call this wiki by in a conversation.${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}  e.g. works, my${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}Entering a registered name replaces that wiki's settings.${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}Press Enter on an empty line to go back.${UI_RESET}\n" > /dev/tty
+}
+
+lang_obs_root_help() {
+  local name="$1"
+  echo -e "${UI_BLUE_BOLD} Target directory${UI_RESET}" > /dev/tty
+  echo -e " ─────────────────────" > /dev/tty
+  echo -e " ${UI_DIM}Parent directory of the projects the '${name}' wiki covers (Tab to autocomplete).${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}   e.g. ~/Documents/works${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}Using @wk in this path (and below) selects the '${name}' wiki automatically.${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}Leave empty to use this wiki only when you name it.${UI_RESET}\n" > /dev/tty
 }
 
 # ── AI tools (ai-tools.sh) ──────────────────────────────────────

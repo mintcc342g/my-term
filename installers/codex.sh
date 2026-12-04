@@ -122,9 +122,9 @@ _sync_codex_files() {
 
 _sync_codex_wiki() {
   local codex_home="${CODEX_HOME:-$HOME/.codex}"
-  _sync_wiki_files "$1" "$codex_home/my-wiki"
+  _sync_wiki_files "$codex_home/my-wiki"
   _set_codex_wiki_hook add
-  _sync_wk_skill "$codex_home/my-wiki" "$HOME/.agents/skills/wk"
+  _sync_or_delete_wk_skill "$codex_home/my-wiki" "$HOME/.agents/skills/wk"
 }
 
 _set_codex_wiki_hook() {
@@ -203,7 +203,7 @@ _delete_codex_files() {
     md_remove_optional_blocks "$instructions"
   fi
   if _set_codex_wiki_hook remove && [ -d "$wiki" ] && [ ! -L "$wiki" ]; then
-    rm -f "$wiki/wiki-path" "$wiki/wk-trigger.sh" "$wiki/wk-directive.md"
+    rm -f "$wiki/wikis" "$wiki/wiki-path" "$wiki/wk-trigger.sh" "$wiki/wk-directive.md"
     rmdir "$wiki" 2>/dev/null || true
   fi
   local permissions="$codex_home/my-permissions"

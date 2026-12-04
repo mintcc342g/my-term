@@ -18,7 +18,7 @@ L_MENU_TITLE="my-term インストーラー"
 L_MENU_INSTALL="インストール"
 L_MENU_UPDATE="アップデート"
 L_UPDATE_REVIEW_TITLE="アップデート前の確認"
-L_UPDATE_WARNING="  ${UI_YELLOW_BOLD}⚠ 続行すると、インストール済みアプリの設定を変更します。${UI_RESET}\n\n  Herdr · Ghostty       差分があれば設定ファイルをバックアップして置き換えます。\n  LazyVim               差分があれば設定フォルダをバックアップして反映します。\n  Claude Code · Codex   インストール済みのツールの設定を更新します。\n  my-term Claude HUD    既存の HUD 設定を更新します。\n  my-term wk            保管庫のパスが設定済みならフックとスキルを更新します。"
+L_UPDATE_WARNING="  ${UI_YELLOW_BOLD}⚠ 続行すると、インストール済みアプリの設定を変更します。${UI_RESET}\n\n  Herdr · Ghostty       差分があれば設定ファイルをバックアップして置き換えます。\n  LazyVim               差分があれば設定ディレクトリをバックアップして反映します。\n  Claude Code · Codex   インストール済みのツールの設定を更新します。\n  my-term Claude HUD    既存の HUD 設定を更新します。\n  my-term wk            保管庫のパスが設定済みならフックとスキルを更新します。"
 L_UPDATE_BACK="↩ 戻る"
 L_UPDATE_PROCEED="✓ 設定を更新"
 L_MENU_HUD_CONFIG="HUD 設定"
@@ -213,7 +213,19 @@ L_OBS_STORAGE_TITLE="wiki の保存方式"
 L_OBS_STORAGE_LOCAL="ローカル"
 L_OBS_CANCELLED="Obsidian wiki の設定をキャンセルしました。"
 L_OBS_WIKIPATH_LABEL="wiki パス: "
-L_OBS_EMPTY_PATH="wiki パスが空のため、wiki 設定をスキップします。"
+L_OBS_NAME_LABEL="wiki 名: "
+L_OBS_ROOT_LABEL="対象ディレクトリ: "
+L_OBS_MANAGE_TITLE="wiki の管理"
+L_OBS_ADD="wiki を登録"
+L_OBS_EDIT="wiki を変更"
+L_OBS_EDIT_NOTE="変更する wiki を選んでください。"
+L_OBS_REMOVE="wiki を削除"
+L_OBS_DONE="✓ 保存して続ける"
+L_OBS_REMOVE_TITLE="削除する wiki"
+L_OBS_REMOVE_NOTE="一覧から外すだけで、ローカルリポジトリは残します。"
+L_OBS_COL_NAME="wiki 名"
+L_OBS_COL_PATH="wiki の保存先"
+L_OBS_COL_ROOT="対象ディレクトリ"
 L_OBS_PLUGIN_HINT="Claude Code を初めて起動したあと、obsidian-skills プラグインを手動でインストールしてください:"
 
 # Vault path instructions. Storage values are 0 for local, 1 for iCloud, and 2 for Git.
@@ -236,6 +248,25 @@ lang_obs_wikipath_help() {
       echo -e " ${UI_DIM}     例) ~/Documents/my-notes${UI_RESET}\n" > /dev/tty
       ;;
   esac
+}
+
+lang_obs_name_help() {
+  echo -e "${UI_BLUE_BOLD} wiki 名${UI_RESET}" > /dev/tty
+  echo -e " ─────────────────────" > /dev/tty
+  echo -e " ${UI_DIM}会話の中で wiki を指定するときに使う名前を入力してください。${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}  例) works, my${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}登録済みの名前を入力すると、その wiki の設定を置き換えます。${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}空のまま Enter を押すと戻ります。${UI_RESET}\n" > /dev/tty
+}
+
+lang_obs_root_help() {
+  local name="$1"
+  echo -e "${UI_BLUE_BOLD} 対象ディレクトリ${UI_RESET}" > /dev/tty
+  echo -e " ─────────────────────" > /dev/tty
+  echo -e " ${UI_DIM}'${name}' wiki が担当するプロジェクトの親ディレクトリのパス (Tab で補完)。${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}   例) ~/Documents/works${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}このパス (および配下) で @wk を使うと '${name}' wiki が自動で選ばれます。${UI_RESET}" > /dev/tty
+  echo -e " ${UI_DIM}空のままにすると、名前で指定したときだけ使います。${UI_RESET}\n" > /dev/tty
 }
 
 # AI tools (ai-tools.sh)

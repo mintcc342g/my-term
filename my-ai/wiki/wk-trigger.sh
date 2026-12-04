@@ -14,20 +14,26 @@ if [[ "${1:-}" != --instructions ]]; then
   [[ "$prompt" == *"@wk"* ]] || exit 0
 fi
 
-# Read the vault path as data so shell metacharacters stay literal.
+# Read vault entries as data so shell metacharacters stay literal.
 hook_dir="$(dirname "$0")"
-WIKI_PATH=""
-if [[ -f "$hook_dir/wiki-path" && ! -L "$hook_dir/wiki-path" ]]; then
-  WIKI_PATH="$(cat "$hook_dir/wiki-path")"
+vault_file="$hook_dir/wikis"
+vault_list=""
+if [[ -f "$vault_file" && ! -L "$vault_file" ]]; then
+  while IFS=$'\t' read -r name path root || [[ -n "$name" ]]; do
+    [[ -n "$name" && -d "$path" ]] || continue
+    if [[ -n "$root" ]]; then
+      root="\`$root\`"
+    fi
+    vault_list+="  - \`$name\` — vault: \`$path\` — project root: ${root:-none}"$'\n'
+  done < "$vault_file"
 fi
 
-if [ -z "$WIKI_PATH" ] || [ ! -d "$WIKI_PATH" ]; then
+if [ -z "$vault_list" ]; then
   [[ "${1:-}" != --instructions ]] || exit 1
   cat <<EOF
 [wiki context load failed]
 
-\`@wk\` was detected but the wiki path is not set or does not exist.
-(current value: "$WIKI_PATH")
+\`@wk\` was detected but no wiki vault is registered, or none of the registered vault directories exist.
 
 Please guide the user to:
   - reconfigure via the "Obsidian + wiki tooling" step of my-term install.sh
@@ -35,7 +41,7 @@ EOF
   exit 0
 fi
 
-# Load the directive and substitute the configured vault path.
+# Load the directive and substitute the registered vaults.
 DIRECTIVE_FILE="$hook_dir/wk-directive.md"
 if [[ -L "$DIRECTIVE_FILE" ]]; then
   printf '%s\n' "[@wk] Directive file is a symlink. Refusing."
@@ -47,4 +53,7 @@ if [ ! -f "$DIRECTIVE_FILE" ]; then
 fi
 
 directive=$(<"$DIRECTIVE_FILE")
-printf '%s\n' "${directive//\{\{WIKI_PATH\}\}/"$WIKI_PATH"}"
+# Split around the placeholder instead of using ${var//pattern/replacement}:
+# Bash 3.2 keeps the replacement's quotes and Bash 5.2 expands & inside it.
+placeholder='{{WIKI_VAULTS}}'
+printf '%s%s%s\n' "${directive%%"$placeholder"*}" "${vault_list%$'\n'}" "${directive#*"$placeholder"}"
