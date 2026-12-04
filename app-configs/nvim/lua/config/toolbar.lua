@@ -57,7 +57,7 @@ function M.toggle_debug()
   dapui.toggle({ layout = 1 })
 end
 
-local function toggle_files()
+function M.toggle_files()
   local picker = explorer()
   if picker then
     picker:close()
@@ -153,7 +153,7 @@ function M.click(id, clicks, mouse_button)
   end
 
   if id == 1 then
-    toggle_files()
+    M.toggle_files()
   elseif id == 2 then
     M.toggle_debug()
   else

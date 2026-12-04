@@ -33,39 +33,78 @@ _sync_herdr_config() (
 
   result=0
   awk '
+    function section(line) {
+      if (line ~ /^[[:space:]]*\[keys\][[:space:]]*(#.*)?$/) return "keys"
+      if (line ~ /^[[:space:]]*\[ui\.sidebar\.agents\][[:space:]]*(#.*)?$/) return "agents"
+      return "other"
+    }
+    function finish_section(    i, key) {
+      if (current == "keys") {
+        for (i = 1; i <= key_count; i++) {
+          key = key_order[i]
+          if (!(key in written)) print keys[key]
+        }
+      }
+      if (current == "agents" && !custom_rows) printf "%s", layout
+    }
     FILENAME == ARGV[1] {
-      if (FNR > 1) layout = layout (FNR == 2 ? "" : "\n") $0
+      if ($0 ~ /^\[/) {
+        bundled_section = section($0)
+      } else if (bundled_section == "keys" && $0 ~ /^[a-z_]+[[:space:]]*=/) {
+        split($0, fields, /[[:space:]]*=/)
+        key_order[++key_count] = fields[1]
+        keys[fields[1]] = $0
+      } else if (bundled_section == "agents") {
+        layout = layout $0 "\n"
+      }
       next
     }
-    /^[[:space:]]*\[/ {
-      in_agents = ($0 ~ /^[[:space:]]*\[ui\.sidebar\.agents\][[:space:]]*(#.*)?$/)
+    skipping_array {
+      if ($0 !~ /^[[:space:]]*#/ && $0 ~ /\][[:space:]]*(#.*)?$/) skipping_array = 0
+      next
     }
-    in_agents && /^[[:space:]]*rows[[:space:]]*=/ { custom_rows = 1 }
-    { print; has_config = 1 }
-    in_agents && /^[[:space:]]*\[ui\.sidebar\.agents\]/ {
-      print layout
-      inserted = 1
+    /^[[:space:]]*\[[^\]"]+\][[:space:]]*(#.*)?$/ || /^[[:space:]]*\[\[/ {
+      finish_section()
+      current = section($0)
+      seen[current] = 1
     }
+    current == "keys" && /^[[:space:]]*[a-z_]+[[:space:]]*=/ {
+      key = $0
+      sub(/^[[:space:]]*/, "", key)
+      sub(/[[:space:]]*=.*/, "", key)
+      if (key in keys) {
+        print keys[key]
+        written[key] = 1
+        if ($0 ~ /=[[:space:]]*\[/ && $0 !~ /\][[:space:]]*(#.*)?$/) skipping_array = 1
+        next
+      }
+    }
+    current == "agents" && /^[[:space:]]*rows[[:space:]]*=/ { custom_rows = 1 }
+    { print }
     END {
-      if (custom_rows) exit 3
-      if (!inserted) {
-        if (has_config) print ""
-        print "[ui.sidebar.agents]"
-        print layout
+      if (skipping_array) exit 1
+      finish_section()
+      if (!("keys" in seen)) {
+        print "\n[keys]"
+        current = "keys"
+        finish_section()
+      }
+      if (!("agents" in seen)) {
+        print "\n[ui.sidebar.agents]"
+        printf "%s", layout
       }
     }
   ' "$bundled" "$existing" > "$staged" || result=$?
 
-  if [ "$result" -eq 3 ]; then
-    log_step "Herdr Agents rows already configured — keeping $config."
-    return 0
-  fi
   if [ "$result" -ne 0 ] || ! HERDR_CONFIG_PATH="$staged" herdr config check; then
-    log_fail "Could not validate the Agents rows for $config."
+    log_fail "Could not validate Herdr config: $config"
     return 1
   fi
+  if cmp -s "$staged" "$existing"; then
+    return 0
+  fi
   mv -f "$staged" "$config" || return 1
-  log_done "Herdr Agents rows configured."
+  log_done "Herdr shortcuts and Agents rows configured."
 )
 
 # @co used to call Codex through `codex mcp-server`, which Codex CLI 0.154.0

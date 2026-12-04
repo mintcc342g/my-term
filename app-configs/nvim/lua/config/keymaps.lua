@@ -1,3 +1,13 @@
+vim.keymap.set("n", "<D-b>", require("config.toolbar").toggle_files, { desc = "Toggle File Explorer" })
+vim.keymap.set("n", "<D-d>", "<Plug>(VM-Find-Under)", { desc = "Select Word or Next Match" })
+vim.keymap.set("x", "<D-d>", "<Plug>(VM-Find-Subword-Under)<Plug>(VM-Find-Next)", { desc = "Select Next Match" })
+vim.keymap.set({ "n", "i" }, "<C-Up>", "<Cmd>copy .-1<CR>", { desc = "Duplicate Line Above" })
+vim.keymap.set({ "n", "i" }, "<C-Down>", "<Cmd>copy .<CR>", { desc = "Duplicate Line Below" })
+vim.keymap.set("n", "<C-->", "<C-o>", { desc = "Jump Back" })
+vim.keymap.set("n", "<C-S-->", "<C-i>", { desc = "Jump Forward" })
+vim.keymap.set({ "n", "i", "x" }, "<D-z>", "<Cmd>undo<CR>", { desc = "Undo" })
+vim.keymap.set({ "n", "i", "x" }, "<D-S-z>", "<Cmd>redo<CR>", { desc = "Redo" })
+
 vim.keymap.set("n", "<Tab>", ">>", { desc = "Indent line" })
 vim.keymap.set("n", "<S-Tab>", "<<", { desc = "Outdent line" })
 vim.keymap.set("i", "<S-Tab>", "<C-d>", { desc = "Outdent line" })

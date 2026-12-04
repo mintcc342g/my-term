@@ -192,6 +192,43 @@ ssh -T git@github.com
 
 - 설정값은 자동으로 `~/.config/ghostty/config`에 셋팅되므로, 원하는 설정값으로 바꿔주세요.
 
+### 단축키
+
+`Ctrl+O` → `t`는 `Ctrl+O`를 눌렀다 뗀 뒤 `t`를 누릅니다. Herdr에서 `Cmd`(`⌘`)를 쓰는 단축키는 Ghostty가 접두 키를 대신 보냅니다. 기호가 나오는 조합은 미국식 배열에서 실제로 누르는 키를 적었습니다.
+
+| 앱 | 키 | 동작 |
+| --- | --- | --- |
+| Herdr | `Ctrl+O` | 접두 키 |
+| Herdr | `Ctrl+O` → `b` | 사이드바 열기·닫기 |
+| Herdr | `Ctrl+O` → `t` | 새 탭 열기 |
+| Herdr | `Cmd+Shift+[` / `Cmd+Shift+]` | 이전 / 다음 탭 |
+| Herdr | `Ctrl+O` → `v` / `Ctrl+O` → `h` | 오른쪽 / 아래로 분할 |
+| Herdr | `Cmd+방향키` | 해당 방향의 pane 선택 |
+| Herdr | `Cmd+[` / `Cmd+]` | 이전 / 다음 pane 선택 |
+| Herdr | `Cmd+Shift+방향키` | 해당 방향의 pane과 자리 바꾸기 |
+| Herdr | `Ctrl+Cmd+방향키` | 해당 방향으로 pane 크기 조절 |
+| Herdr | `Cmd+W` | 워크스페이스 탐색 열기 |
+| Herdr | `Ctrl+O` → `Shift+W` / `Shift+N` | 워크스페이스 만들기 / 이름 바꾸기 |
+| Herdr | `Ctrl+O` → `Space` | 에이전트·터미널 이동 목록 열기 |
+| Herdr | `Cmd+Shift+9` / `Cmd+Shift+0` | 이전 / 다음 워크스페이스 |
+| Herdr | `Cmd+Shift+,` / `Cmd+Shift+.` | 이전 / 다음 에이전트 |
+| Herdr | `Cmd+Shift+6` 또는 `Ctrl+O` → `[` | 복사 모드 열기 |
+| Herdr | `v` / `y` / `q` | 복사 모드에서 선택 시작 / 복사 / 나가기 |
+| Ghostty | `Option+D` / `Option+Shift+D` | 오른쪽 / 아래로 분할 |
+| Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | 위 / 아래 pane 선택 |
+| Ghostty | `Option+W` | 현재 터미널 닫기 |
+| Ghostty | `Option+F` / `Esc` | 터미널 출력 검색 열기 / 닫기 |
+| Neovim | `Cmd+B` | 파일 트리 열기·닫기 |
+| Neovim | `Ctrl+↑` / `Ctrl+↓` | 현재 줄을 위 / 아래에 복사 |
+| Neovim | `Ctrl+-` / `Ctrl+Shift+-` | 이전 / 다음 커서 위치로 이동 |
+| Neovim | `Cmd+Z` / `Cmd+Shift+Z` | 실행 취소 / 다시 실행 |
+| Neovim | `Cmd+D` | 커서 아래 단어 선택, 다시 누르면 다음 일치 항목 추가 |
+| Neovim | `/` / `n` / `N` | 현재 파일에서 검색 / 다음 / 이전 결과 |
+| Neovim | `Space` → `/` | Git 저장소 전체에서 파일 내용 검색 |
+| Neovim | `Tab` / `Shift+Tab` | 일반·선택 모드에서 들여쓰기 늘리기 / 줄이기 |
+
+Ghostty는 Herdr에 `Ctrl+O`를 보낸 뒤 다음 키를 보냅니다. 예를 들어 `Cmd+W`는 `Ctrl+O` 다음에 `w`를 [Kitty 키보드 프로토콜](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)의 CSI-u 형식으로 보냅니다. Herdr 안의 Neovim으로 보내는 `⌘B`도 CSI-u를 쓰며, 접두 키는 붙이지 않습니다. Kitty 터미널 앱을 따로 설치할 필요는 없습니다.
+
 ### 앱 설정
 
 Rectangle, AltTab, Stats는 설치 후 각 앱의 설정에서 아래 파일을 직접 가져와 주세요.
@@ -455,6 +492,43 @@ Closing these gaps requires OS-level blocking, which also breaks tests and `curl
 ### When using Ghostty
 
 - Settings are installed automatically at `~/.config/ghostty/config`. Change them as needed.
+
+### Keyboard shortcuts
+
+For `Ctrl+O` → `t`, press and release `Ctrl+O`, then press `t`. Ghostty sends the prefix for Herdr shortcuts that use `Cmd` (`⌘`). Punctuation shortcuts show the keys to press on a US keyboard layout.
+
+| App | Shortcut | Action |
+| --- | --- | --- |
+| Herdr | `Ctrl+O` | Prefix |
+| Herdr | `Ctrl+O` → `b` | Toggle sidebar |
+| Herdr | `Ctrl+O` → `t` | Open a new tab |
+| Herdr | `Cmd+Shift+[` / `Cmd+Shift+]` | Previous / next tab |
+| Herdr | `Ctrl+O` → `v` / `Ctrl+O` → `h` | Split right / down |
+| Herdr | `Cmd+Arrow` | Focus the pane in that direction |
+| Herdr | `Cmd+[` / `Cmd+]` | Previous / next pane |
+| Herdr | `Cmd+Shift+Arrow` | Swap with the pane in that direction |
+| Herdr | `Ctrl+Cmd+Arrow` | Resize the pane in that direction |
+| Herdr | `Cmd+W` | Open workspace navigation |
+| Herdr | `Ctrl+O` → `Shift+W` / `Shift+N` | Create / rename a workspace |
+| Herdr | `Ctrl+O` → `Space` | Open the agent and terminal switcher |
+| Herdr | `Cmd+Shift+9` / `Cmd+Shift+0` | Previous / next workspace |
+| Herdr | `Cmd+Shift+,` / `Cmd+Shift+.` | Previous / next agent |
+| Herdr | `Cmd+Shift+6` or `Ctrl+O` → `[` | Enter copy mode |
+| Herdr | `v` / `y` / `q` | In copy mode, start selection / copy / exit |
+| Ghostty | `Option+D` / `Option+Shift+D` | Split right / down |
+| Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | Focus the pane above / below |
+| Ghostty | `Option+W` | Close the current terminal surface |
+| Ghostty | `Option+F` / `Esc` | Open / close terminal output search |
+| Neovim | `Cmd+B` | Toggle the file explorer |
+| Neovim | `Ctrl+↑` / `Ctrl+↓` | Duplicate the current line above / below |
+| Neovim | `Ctrl+-` / `Ctrl+Shift+-` | Jump to the previous / next cursor location |
+| Neovim | `Cmd+Z` / `Cmd+Shift+Z` | Undo / redo |
+| Neovim | `Cmd+D` | Select the word under the cursor, then add the next match on repeat |
+| Neovim | `/` / `n` / `N` | Search the current file / next / previous match |
+| Neovim | `Space` → `/` | Search file contents across the Git repository |
+| Neovim | `Tab` / `Shift+Tab` | Indent / outdent in Normal and selection modes |
+
+Ghostty sends Herdr `Ctrl+O` followed by the command key. For example, `Cmd+W` sends `Ctrl+O` and then `w` encoded as CSI-u using the [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/). Ghostty also sends `⌘B` to Neovim inside Herdr as CSI-u, without a prefix. The Kitty terminal app is not required.
 
 ### App settings
 
@@ -721,6 +795,43 @@ ssh -T git@github.com
 ### Ghostty を使う場合
 
 - 設定は `~/.config/ghostty/config` に自動で配置されます。必要に応じて変更してください。
+
+### キーボードショートカット
+
+`Ctrl+O` → `t` は、`Ctrl+O` を押して離してから `t` を押します。Herdr で `Cmd`（`⌘`）を使うショートカットでは、Ghostty がプレフィックスを送ります。記号のショートカットは米国配列で実際に押すキーを記載しています。
+
+| アプリ | キー | 操作 |
+| --- | --- | --- |
+| Herdr | `Ctrl+O` | プレフィックス |
+| Herdr | `Ctrl+O` → `b` | サイドバーの表示切替 |
+| Herdr | `Ctrl+O` → `t` | 新しいタブを開く |
+| Herdr | `Cmd+Shift+[` / `Cmd+Shift+]` | 前 / 次のタブ |
+| Herdr | `Ctrl+O` → `v` / `Ctrl+O` → `h` | 右 / 下に分割 |
+| Herdr | `Cmd+矢印キー` | 指定方向のペインへ移動 |
+| Herdr | `Cmd+[` / `Cmd+]` | 前 / 次のペイン |
+| Herdr | `Cmd+Shift+矢印キー` | 指定方向のペインと入れ替える |
+| Herdr | `Ctrl+Cmd+矢印キー` | 指定方向にペインのサイズを変える |
+| Herdr | `Cmd+W` | ワークスペースのナビゲーションを開く |
+| Herdr | `Ctrl+O` → `Shift+W` / `Shift+N` | ワークスペースを作成 / 名前を変更 |
+| Herdr | `Ctrl+O` → `Space` | エージェント・ターミナルの切替一覧を開く |
+| Herdr | `Cmd+Shift+9` / `Cmd+Shift+0` | 前 / 次のワークスペース |
+| Herdr | `Cmd+Shift+,` / `Cmd+Shift+.` | 前 / 次のエージェント |
+| Herdr | `Cmd+Shift+6` または `Ctrl+O` → `[` | コピーモードを開く |
+| Herdr | `v` / `y` / `q` | コピーモードで選択開始 / コピー / 終了 |
+| Ghostty | `Option+D` / `Option+Shift+D` | 右 / 下に分割 |
+| Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | 上 / 下のペインへ移動 |
+| Ghostty | `Option+W` | 現在のターミナルを閉じる |
+| Ghostty | `Option+F` / `Esc` | ターミナル出力の検索を開く / 閉じる |
+| Neovim | `Cmd+B` | ファイルツリーの表示切替 |
+| Neovim | `Ctrl+↑` / `Ctrl+↓` | 現在の行を上 / 下に複製 |
+| Neovim | `Ctrl+-` / `Ctrl+Shift+-` | 前 / 次のカーソル位置へ移動 |
+| Neovim | `Cmd+Z` / `Cmd+Shift+Z` | 元に戻す / やり直す |
+| Neovim | `Cmd+D` | カーソル位置の単語を選択し、再度押すと次の一致箇所を追加 |
+| Neovim | `/` / `n` / `N` | 現在のファイルを検索 / 次 / 前の一致箇所 |
+| Neovim | `Space` → `/` | Git リポジトリ全体のファイル内容を検索 |
+| Neovim | `Tab` / `Shift+Tab` | ノーマル・選択モードでインデントを増やす / 減らす |
+
+Ghostty は Herdr に `Ctrl+O` と続くキーを送ります。たとえば `Cmd+W` では、`Ctrl+O` に続けて `w` を [Kitty キーボードプロトコル](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)の CSI-u 形式で送ります。Herdr 内の Neovim に渡す `⌘B` も CSI-u 形式で送り、プレフィックスは付きません。Kitty ターミナルアプリのインストールは不要です。
 
 ### アプリ設定
 

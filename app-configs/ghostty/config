@@ -53,16 +53,40 @@ macos-option-as-alt = true
 unfocused-split-fill = ffffff
 unfocused-split-opacity = 0.85
 
-# Tab Navigation
-keybind = super+left=previous_tab
-keybind = super+right=next_tab
+# Herdr commands use Ctrl+O followed by an encoded key.
+keybind = super+shift+]=text:\x0f\x1b[110;1u
+keybind = super+shift+[=text:\x0f\x1b[112;1u
+keybind = super+shift+d=unbind
+keybind = super+w=text:\x0f\x1b[119;1u
+keybind = super+shift+9=text:\x0f\x1b[57;3u
+keybind = super+shift+0=text:\x0f\x1b[48;3u
+keybind = super+shift+,=text:\x0f\x1b[44;3u
+keybind = super+shift+.=text:\x0f\x1b[46;3u
+keybind = super+shift+6=text:\x0f\x1b[91;1u
+keybind = super+]=text:\x0f\x1b[9;1u
+keybind = super+[=text:\x0f\x1b[9;2u
+keybind = super+left=text:\x0f\x1b[1;9D
+keybind = super+shift+left=text:\x0f\x1b[104;2u
+keybind = super+ctrl+left=text:\x0f\x1b[104;5u
+keybind = super+down=text:\x0f\x1b[1;9B
+keybind = super+shift+down=text:\x0f\x1b[106;2u
+keybind = super+ctrl+down=text:\x0f\x1b[106;5u
+keybind = super+up=text:\x0f\x1b[1;9A
+keybind = super+shift+up=text:\x0f\x1b[107;2u
+keybind = super+ctrl+up=text:\x0f\x1b[107;5u
+keybind = super+right=text:\x0f\x1b[1;9C
+keybind = super+shift+right=text:\x0f\x1b[108;2u
+keybind = super+ctrl+right=text:\x0f\x1b[108;5u
+keybind = ctrl+tab=unbind
+keybind = ctrl+shift+tab=unbind
 
-# Herdr commands use Ctrl+B followed by the command key encoded as CSI u.
-keybind = super+up=text:\x02\x1b[91;1u
-keybind = ctrl+tab=text:\x02\x1b[110;1u
-keybind = ctrl+shift+tab=text:\x02\x1b[112;1u
-keybind = super+d=text:\x02\x1b[118;1u
-keybind = super+shift+d=text:\x02\x1b[45;1u
+# Neovim
+keybind = super+b=csi:98;9u
+keybind = super+d=csi:100;9u
+keybind = super+z=csi:122;9u
+keybind = super+shift+z=csi:122;10u
+keybind = ctrl+minus=csi:45;5u
+keybind = ctrl+shift+minus=csi:45;6u
 
 # Ghostty Splits
 keybind = alt+d=new_split:right
@@ -73,7 +97,6 @@ keybind = super+alt+up=unbind
 keybind = super+alt+down=unbind
 
 keybind = alt+w=close_surface
-keybind = super+w=csi:119;9u
 
 # Search
 keybind = alt+f=start_search

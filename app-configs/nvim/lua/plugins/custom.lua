@@ -7,19 +7,16 @@ return {
           input = {
             keys = {
               ["<a-w>"] = false,
-              ["<D-w>"] = { "cycle_win", mode = { "i", "n" } },
             },
           },
           list = {
             keys = {
               ["<a-w>"] = false,
-              ["<D-w>"] = "cycle_win",
             },
           },
           preview = {
             keys = {
               ["<a-w>"] = false,
-              ["<D-w>"] = "cycle_win",
             },
           },
         },
@@ -27,6 +24,9 @@ return {
           explorer = {
             hidden = true,
             ignored = true,
+            win = {
+              input = { keys = { ["<D-b>"] = { "close", mode = { "i", "n" } } } },
+            },
             layout = function()
               local sidebar = vim.deepcopy(require("snacks.picker.config.layouts").sidebar)
               sidebar.preview = false
@@ -183,5 +183,11 @@ return {
   {
     "mg979/vim-visual-multi",
     branch = "master",
+    init = function()
+      vim.g.VM_maps = vim.tbl_extend("force", vim.g.VM_maps or {}, {
+        ["Goto Prev"] = "",
+        ["Goto Next"] = "",
+      })
+    end,
   },
 }
