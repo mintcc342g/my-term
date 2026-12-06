@@ -296,7 +296,7 @@ render_workspace() {
   row "$ws_content" "$ws_vw"
 }
 
-# Effort segment for the model row: "  │ 🔥 effort" (sp2 sep sp + icon sp effort).
+# Effort segment for the model row: "  │ <ICON_EFFORT> effort" (sp2 sep sp + icon sp effort).
 # Sets globals _effort_seg (rendered string) and _effort_vw (visual width, 0 if empty).
 # Not a subshell/command-sub so the width assignment reaches the caller.
 _effort_seg() {
