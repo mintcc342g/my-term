@@ -1,3 +1,6 @@
+[theme]
+name = "nord"
+
 [keys]
 prefix = "ctrl+o"
 new_tab = "prefix+t"

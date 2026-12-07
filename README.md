@@ -207,6 +207,7 @@ ssh -T git@github.com
 | Herdr | `Cmd+[` / `Cmd+]` | 이전 / 다음 pane 선택 |
 | Herdr | `Cmd+Shift+방향키` | 해당 방향의 pane과 자리 바꾸기 |
 | Herdr | `Ctrl+Cmd+방향키` | 해당 방향으로 pane 크기 조절 |
+| Herdr | `Ctrl+O` → `x` | 선택한 pane 닫기 |
 | Herdr | `Cmd+W` | 워크스페이스 탐색 열기 |
 | Herdr | `Ctrl+O` → `Shift+W` / `Shift+N` | 워크스페이스 만들기 / 이름 바꾸기 |
 | Herdr | `Ctrl+O` → `Space` | 에이전트·터미널 이동 목록 열기 |
@@ -214,6 +215,7 @@ ssh -T git@github.com
 | Herdr | `Cmd+Shift+,` / `Cmd+Shift+.` | 이전 / 다음 에이전트 |
 | Herdr | `Cmd+Shift+6` 또는 `Ctrl+O` → `[` | 복사 모드 열기 |
 | Herdr | `v` / `y` / `q` | 복사 모드에서 선택 시작 / 복사 / 나가기 |
+| Herdr | `Ctrl+O` → `s` | 설정창 열기 |
 | Ghostty | `Option+D` / `Option+Shift+D` | 오른쪽 / 아래로 분할 |
 | Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | 위 / 아래 pane 선택 |
 | Ghostty | `Option+W` | 현재 터미널 닫기 |
