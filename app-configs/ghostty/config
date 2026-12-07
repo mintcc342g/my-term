@@ -109,3 +109,18 @@ keybind = super+f=unbind
 keybind = super+shift+f=unbind
 keybind = super+g=unbind
 keybind = super+shift+g=unbind
+
+# Korean-layout twins of the letter shortcuts above. A plain letter matches the character the
+# layout produces, so it misses while Hangul is active; key_* matches the physical key. The
+# plain forms stay because they are what replaces Ghostty's default bindings on the same keys.
+keybind = super+key_w=text:\x0f\x1b[119;1u
+keybind = super+key_b=csi:98;9u
+keybind = super+key_d=csi:100;9u
+keybind = super+key_z=csi:122;9u
+keybind = super+shift+key_z=csi:122;10u
+keybind = alt+key_d=new_split:right
+keybind = alt+shift+key_d=new_split:down
+keybind = super+alt+key_k=goto_split:up
+keybind = super+alt+key_j=goto_split:down
+keybind = alt+key_w=close_surface
+keybind = alt+key_f=start_search

@@ -26,3 +26,6 @@ rows = [
   [{ token = "pane", fg = "#ECEFF4", bold = true, dim = false }],
   ["state_icon", "machine", { token = "workspace", bold = false, dim = true }, "agent"],
 ]
+
+[experimental]
+switch_ascii_input_source_in_prefix = true
