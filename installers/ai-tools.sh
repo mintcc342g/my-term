@@ -2,110 +2,17 @@
 # installers/ai-tools.sh — AI coding agents, Herdr, and Obsidian
 # source'd by install.sh
 
-_sync_herdr_config() (
+_sync_herdr_config() {
   local config="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}"
   local bundled="$SCRIPT_DIR/app-configs/herdr/config.toml"
-  local staged existing=/dev/null result
 
-  if [ "${1:-install}" = update ]; then
-    if ! HERDR_CONFIG_PATH="$bundled" herdr config check ||
-       ! _install_app_config "$bundled" "$config"; then
-      log_fail "Could not update Herdr config: $config"
-      return 1
-    fi
-    log_done "Herdr config synced."
-    return 0
-  fi
-
-  if [ -L "$config" ]; then
-    log_step "Herdr config is a symlink — skipping $config."
-    return 0
-  fi
-  if [ -f "$config" ]; then
-    existing="$config"
-  fi
-  mkdir -p "$(dirname "$config")" || return 1
-  staged="$(mktemp "$config.XXXXXXXX")" || return 1
-  trap 'rm -f -- "$staged"' EXIT
-  if [ "$existing" = "$config" ]; then
-    cp -p "$config" "$staged" || return 1
-  fi
-
-  result=0
-  awk '
-    function section(line) {
-      if (line ~ /^[[:space:]]*\[keys\][[:space:]]*(#.*)?$/) return "keys"
-      if (line ~ /^[[:space:]]*\[ui\.sidebar\.agents\][[:space:]]*(#.*)?$/) return "agents"
-      return "other"
-    }
-    function finish_section(    i, key) {
-      if (current == "keys") {
-        for (i = 1; i <= key_count; i++) {
-          key = key_order[i]
-          if (!(key in written)) print keys[key]
-        }
-      }
-      if (current == "agents" && !custom_rows) printf "%s", layout
-    }
-    FILENAME == ARGV[1] {
-      if ($0 ~ /^\[/) {
-        bundled_section = section($0)
-      } else if (bundled_section == "keys" && $0 ~ /^[a-z_]+[[:space:]]*=/) {
-        split($0, fields, /[[:space:]]*=/)
-        key_order[++key_count] = fields[1]
-        keys[fields[1]] = $0
-      } else if (bundled_section == "agents") {
-        layout = layout $0 "\n"
-      }
-      next
-    }
-    skipping_array {
-      if ($0 !~ /^[[:space:]]*#/ && $0 ~ /\][[:space:]]*(#.*)?$/) skipping_array = 0
-      next
-    }
-    /^[[:space:]]*\[[^\]"]+\][[:space:]]*(#.*)?$/ || /^[[:space:]]*\[\[/ {
-      finish_section()
-      current = section($0)
-      seen[current] = 1
-    }
-    current == "keys" && /^[[:space:]]*[a-z_]+[[:space:]]*=/ {
-      key = $0
-      sub(/^[[:space:]]*/, "", key)
-      sub(/[[:space:]]*=.*/, "", key)
-      if (key in keys) {
-        print keys[key]
-        written[key] = 1
-        if ($0 ~ /=[[:space:]]*\[/ && $0 !~ /\][[:space:]]*(#.*)?$/) skipping_array = 1
-        next
-      }
-    }
-    current == "agents" && /^[[:space:]]*rows[[:space:]]*=/ { custom_rows = 1 }
-    { print }
-    END {
-      if (skipping_array) exit 1
-      finish_section()
-      if (!("keys" in seen)) {
-        print "\n[keys]"
-        current = "keys"
-        finish_section()
-      }
-      if (!("agents" in seen)) {
-        print "\n[ui.sidebar.agents]"
-        printf "%s", layout
-      }
-    }
-  ' "$bundled" "$existing" > "$staged" || result=$?
-
-  if [ "$result" -ne 0 ] || ! HERDR_CONFIG_PATH="$staged" herdr config check; then
-    log_fail "Could not validate Herdr config: $config"
+  if ! HERDR_CONFIG_PATH="$bundled" herdr config check ||
+     ! _install_app_config "$bundled" "$config"; then
+    log_fail "Could not update Herdr config: $config"
     return 1
   fi
-  if cmp -s "$staged" "$existing"; then
-    return 0
-  fi
-  mv -f "$staged" "$config" || return 1
-  log_done "Herdr shortcuts and Agents rows configured."
-)
+  log_done "Herdr config synced."
+}
 
 # @co used to call Codex through `codex mcp-server`, which Codex CLI 0.154.0
 # removed. It now runs `codex exec` via my-collab/codex-exec.sh, which also
@@ -696,7 +603,7 @@ update_ai_tools() {
   fi
 
   if command -v herdr &>/dev/null; then
-    _sync_herdr_config update || return 1
+    _sync_herdr_config || return 1
   fi
 
   if command -v claude &>/dev/null || command -v codex &>/dev/null; then
