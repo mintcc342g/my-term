@@ -230,6 +230,7 @@ ssh -T git@github.com
 | Neovim | `/` / `n` / `N` | 현재 파일에서 검색 / 다음 / 이전 결과 |
 | Neovim | `Space` → `/` | Git 저장소 전체에서 파일 내용 검색 |
 | Neovim | `Tab` / `Shift+Tab` | 일반·선택 모드에서 들여쓰기 늘리기 / 줄이기 |
+| Claude Code | `Fn+↑` / `Fn+↓` | 대화 기록을 반 화면씩 위 / 아래로 스크롤 |
 
 Ghostty는 Herdr에 `Ctrl+O`를 보낸 뒤 다음 키를 보냅니다. 예를 들어 `Cmd+W`는 `Ctrl+O` 다음에 `w`를 [Kitty 키보드 프로토콜](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)의 CSI-u 형식으로 보냅니다. Herdr 안의 Neovim으로 보내는 `⌘B`도 CSI-u를 쓰며, 접두 키는 붙이지 않습니다. Kitty 터미널 앱을 따로 설치할 필요는 없습니다.
 
@@ -533,6 +534,7 @@ For `Ctrl+O` → `t`, press and release `Ctrl+O`, then press `t`. Ghostty sends 
 | Neovim | `/` / `n` / `N` | Search the current file / next / previous match |
 | Neovim | `Space` → `/` | Search file contents across the Git repository |
 | Neovim | `Tab` / `Shift+Tab` | Indent / outdent in Normal and selection modes |
+| Claude Code | `Fn+↑` / `Fn+↓` | Scroll the conversation up / down by half a screen |
 
 Ghostty sends Herdr `Ctrl+O` followed by the command key. For example, `Cmd+W` sends `Ctrl+O` and then `w` encoded as CSI-u using the [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/). Ghostty also sends `⌘B` to Neovim inside Herdr as CSI-u, without a prefix. The Kitty terminal app is not required.
 
@@ -838,6 +840,7 @@ ssh -T git@github.com
 | Neovim | `/` / `n` / `N` | 現在のファイルを検索 / 次 / 前の一致箇所 |
 | Neovim | `Space` → `/` | Git リポジトリ全体のファイル内容を検索 |
 | Neovim | `Tab` / `Shift+Tab` | ノーマル・選択モードでインデントを増やす / 減らす |
+| Claude Code | `Fn+↑` / `Fn+↓` | 会話履歴を半画面ずつ上 / 下にスクロール |
 
 Ghostty は Herdr に `Ctrl+O` と続くキーを送ります。たとえば `Cmd+W` では、`Ctrl+O` に続けて `w` を [Kitty キーボードプロトコル](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)の CSI-u 形式で送ります。Herdr 内の Neovim に渡す `⌘B` も CSI-u 形式で送り、プレフィックスは付きません。Kitty ターミナルアプリのインストールは不要です。
 
