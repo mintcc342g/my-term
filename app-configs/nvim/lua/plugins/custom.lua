@@ -45,22 +45,20 @@ return {
     opts = { mode = "topline", max_lines = 3 },
   },
   -- =========================================================================
-  -- 1. 테마 설정 (VS Code Dark+)
+  -- 1. 테마 설정 (onenord: Nord 배경 + One Dark 구문 색)
   -- =========================================================================
   {
-    "Mofiqul/vscode.nvim",
+    "rmehri01/onenord.nvim",
     lazy = false,
     priority = 1000,
     opts = {
-      style = "dark",
-      transparent = false,
-      italic_comments = true,
+      styles = { comments = "italic" },
     },
   },
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "vscode",
+      colorscheme = "onenord",
     },
   },
 
