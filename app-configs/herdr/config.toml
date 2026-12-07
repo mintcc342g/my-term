@@ -27,6 +27,9 @@ resize_pane_down = "prefix+ctrl+j"
 resize_pane_up = "prefix+ctrl+k"
 resize_pane_right = "prefix+ctrl+l"
 
+[ui]
+pane_borders = "always"
+
 [ui.sidebar.agents]
 rows = [
   [{ token = "pane", fg = "#ECEFF4", bold = true, dim = false }],
