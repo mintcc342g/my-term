@@ -220,10 +220,12 @@ ssh -T git@github.com
 | Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | 위 / 아래 pane 선택 |
 | Ghostty | `Option+W` | 현재 터미널 닫기 |
 | Ghostty | `Option+F` / `Esc` | 터미널 출력 검색 열기 / 닫기 |
+| Ghostty | ``Option+` `` | 한글 자판에서 백틱(`` ` ``) 입력 |
 | Neovim | `Cmd+B` | 파일 트리 열기·닫기 |
-| Neovim | `Ctrl+↑` / `Ctrl+↓` | 현재 줄을 위 / 아래에 복사 |
+| Neovim | `Ctrl+↑` / `Ctrl+↓` 또는 `Option+Shift+↑` / `Option+Shift+↓` | 현재 줄을 위 / 아래에 복사 |
 | Neovim | `Ctrl+-` / `Ctrl+Shift+-` | 이전 / 다음 커서 위치로 이동 |
 | Neovim | `Cmd+Z` / `Cmd+Shift+Z` | 실행 취소 / 다시 실행 |
+| Neovim | `Cmd+C` | 선택한 내용 복사 |
 | Neovim | `Cmd+D` | 커서 아래 단어 선택, 다시 누르면 다음 일치 항목 추가 |
 | Neovim | `/` / `n` / `N` | 현재 파일에서 검색 / 다음 / 이전 결과 |
 | Neovim | `Space` → `/` | Git 저장소 전체에서 파일 내용 검색 |
@@ -521,10 +523,12 @@ For `Ctrl+O` → `t`, press and release `Ctrl+O`, then press `t`. Ghostty sends 
 | Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | Focus the pane above / below |
 | Ghostty | `Option+W` | Close the current terminal surface |
 | Ghostty | `Option+F` / `Esc` | Open / close terminal output search |
+| Ghostty | ``Option+` `` | Type a backtick (`` ` ``) on Korean layouts |
 | Neovim | `Cmd+B` | Toggle the file explorer |
-| Neovim | `Ctrl+↑` / `Ctrl+↓` | Duplicate the current line above / below |
+| Neovim | `Ctrl+↑` / `Ctrl+↓` or `Option+Shift+↑` / `Option+Shift+↓` | Duplicate the current line above / below |
 | Neovim | `Ctrl+-` / `Ctrl+Shift+-` | Jump to the previous / next cursor location |
 | Neovim | `Cmd+Z` / `Cmd+Shift+Z` | Undo / redo |
+| Neovim | `Cmd+C` | Copy the selection |
 | Neovim | `Cmd+D` | Select the word under the cursor, then add the next match on repeat |
 | Neovim | `/` / `n` / `N` | Search the current file / next / previous match |
 | Neovim | `Space` → `/` | Search file contents across the Git repository |
@@ -824,10 +828,12 @@ ssh -T git@github.com
 | Ghostty | `Option+Cmd+K` / `Option+Cmd+J` | 上 / 下のペインへ移動 |
 | Ghostty | `Option+W` | 現在のターミナルを閉じる |
 | Ghostty | `Option+F` / `Esc` | ターミナル出力の検索を開く / 閉じる |
+| Ghostty | ``Option+` `` | 韓国語配列でバッククォート（`` ` ``）を入力 |
 | Neovim | `Cmd+B` | ファイルツリーの表示切替 |
-| Neovim | `Ctrl+↑` / `Ctrl+↓` | 現在の行を上 / 下に複製 |
+| Neovim | `Ctrl+↑` / `Ctrl+↓` または `Option+Shift+↑` / `Option+Shift+↓` | 現在の行を上 / 下に複製 |
 | Neovim | `Ctrl+-` / `Ctrl+Shift+-` | 前 / 次のカーソル位置へ移動 |
 | Neovim | `Cmd+Z` / `Cmd+Shift+Z` | 元に戻す / やり直す |
+| Neovim | `Cmd+C` | 選択範囲をコピー |
 | Neovim | `Cmd+D` | カーソル位置の単語を選択し、再度押すと次の一致箇所を追加 |
 | Neovim | `/` / `n` / `N` | 現在のファイルを検索 / 次 / 前の一致箇所 |
 | Neovim | `Space` → `/` | Git リポジトリ全体のファイル内容を検索 |

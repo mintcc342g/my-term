@@ -10,6 +10,9 @@ vim.g.autoformat = false
 vim.opt.fixendofline = false
 vim.opt.relativenumber = false
 
+-- 마크다운의 백틱·강조 기호 등을 커서 줄이 아니어도 그대로 표시
+vim.opt.conceallevel = 0
+
 vim.opt.keymodel:append({ "startsel", "stopsel" })
 vim.opt.selectmode:append("key")
 vim.opt.whichwrap:append("<,>,[,]")

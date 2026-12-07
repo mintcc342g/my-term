@@ -27,7 +27,7 @@ palette = 15=eceff4
 # Use Ghostty's bundled JetBrains Mono and Nerd Font symbols.
 font-family =
 # font-family = "BitstromWeraNewro Nerd Font Mono" # personal
-font-size = 15
+font-size = 12
 
 # Cursor & Shell Integration
 cursor-style = block
@@ -87,6 +87,8 @@ keybind = super+z=csi:122;9u
 keybind = super+shift+z=csi:122;10u
 keybind = ctrl+minus=csi:45;5u
 keybind = ctrl+shift+minus=csi:45;6u
+# With a terminal selection Ghostty copies it; otherwise the key reaches Neovim as <D-c>.
+keybind = performable:super+c=copy_to_clipboard
 
 # Ghostty Splits
 keybind = alt+d=new_split:right
@@ -97,6 +99,9 @@ keybind = super+alt+up=unbind
 keybind = super+alt+down=unbind
 
 keybind = alt+w=close_surface
+
+# macos-option-as-alt would otherwise swallow the backtick that Option+` types on Korean layouts.
+keybind = alt+backquote=text:\x60
 
 # Search
 keybind = alt+f=start_search
