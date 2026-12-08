@@ -8,7 +8,9 @@ set -euo pipefail
 umask 077
 
 SETTINGS="$HOME/.claude/settings.json"
-EXPECTED_CMD="bash $HOME/.claude/my-hud/statusline.sh"
+# Literal $HOME on purpose: that is how the installer writes the command into settings.json.
+# shellcheck disable=SC2016
+EXPECTED_CMD='bash $HOME/.claude/my-hud/statusline.sh'
 tmp_dir="$HOME/.claude/my-hud/tmp"
 
 mkdir -p "$tmp_dir" 2>/dev/null || true

@@ -9,9 +9,7 @@ TITLE_FG_R=46;   TITLE_FG_G=52;   TITLE_FG_B=64
 USER_BG_R=246;   USER_BG_G=248;   USER_BG_B=251
 USER_FG_R=46;    USER_FG_G=52;    USER_FG_B=64
 
-DECO_BEFORE=""
 DECO_ICON="❉"  # Firework icon (hanabi).
-DECO_AFTER=""
 DECO_FMT=" %s "
 DECO_LEN=3
 DECO_USE_GRAD=1
@@ -48,7 +46,3 @@ C_SEP_CL_CTX="$(fg 94 129 172)"      # Context and clock separator (Nagi blue).
 # Compact powerline segment colors (bg R G B, fg R G B)
 COMPACT_FG="$(fg 46 52 64)"      # Compact text color (Nord0).
 COMPACT_SEP="$(fg 128 138 155)"  # Dark gray separator.
-CSEG1_BG=(216 222 233);  CSEG1_FG=(46 52 64)      # dir — Nord4 bg
-CSEG2_BG=(76 86 106);    CSEG2_FG=(216 222 233)   # branch — Nord3 bg
-CSEG3_BG=(59 66 82);     CSEG3_FG=(216 222 233)   # model — Nord1 bg
-CSEG4_BG=(46 52 64);     CSEG4_FG=(216 222 233)   # 5H — Nord0 bg

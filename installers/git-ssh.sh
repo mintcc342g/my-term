@@ -134,7 +134,7 @@ _git_ssh_create_one() {
     if [ "$cont" != "0" ]; then
       return 2
     fi
-    _git_ssh_ensure_block_at_top "$SSH_CONFIG"
+    _git_ssh_ensure_block_at_top "$SSH_CONFIG" || return 1
     has_default=true
   fi
 
@@ -234,6 +234,20 @@ _git_ssh_create_one() {
   return 0
 }
 
+# The directory ends up inside a shell command in the ssh config file
+# (Match … exec "… grep -qE '<dir>' …"), where ssh expands % tokens and the
+# shell reads quotes, $ and backticks. Accept only absolute paths free of those.
+_git_ssh_dir_is_safe() {
+  case "$1" in
+    /*) ;;
+    *) return 1 ;;
+  esac
+  case "$1" in
+    *[\'\"\`\$%\\]*|*$'\n'*) return 1 ;;
+  esac
+  return 0
+}
+
 # Prompt for a directory with Tab completion, as in the Obsidian installer.
 # Print the result to stdout for the caller to capture.
 # Require a nonempty directory.
@@ -255,8 +269,13 @@ _git_ssh_prompt_directory() {
     read -e -r -p "$prompt" dir_path < /dev/tty || return 1
     dir_path="${dir_path/#\~/$HOME}"
     dir_path="${dir_path%/}"
-    [ -n "$dir_path" ] && break
-    echo -e " ${UI_RED_BOLD}${L_GITSSH_DIR_REQUIRED}${UI_RESET}" > /dev/tty
+    if [ -z "$dir_path" ]; then
+      echo -e " ${UI_RED_BOLD}${L_GITSSH_DIR_REQUIRED}${UI_RESET}" > /dev/tty
+    elif ! _git_ssh_dir_is_safe "$dir_path"; then
+      echo -e " ${UI_RED_BOLD}${L_GITSSH_DIR_INVALID}${UI_RESET}" > /dev/tty
+    else
+      break
+    fi
   done
   printf '%s' "$dir_path"
 }
@@ -292,8 +311,12 @@ _git_ssh_ensure_block_at_top() {
     tmp=$(mktemp)
     printf '%s\n%s\n\n' "$begin" "$end" > "$tmp"
     cat "$file" >> "$tmp"
-    mv "$tmp" "$file"
+    replace_file_contents "$tmp" "$file"
     return 0
+  fi
+  if [ "$(markers_state "$file" "$begin" "$end")" != "paired" ]; then
+    warn_broken_markers "$file" "$begin"
+    return 1
   fi
 
   # Markers exist — check if already at top (first non-blank line is begin).
@@ -320,7 +343,7 @@ _git_ssh_ensure_block_at_top() {
     printf '%s\n\n' "$end"
     cat "$tmp"
   } > "$tmp2"
-  mv "$tmp2" "$file"
+  replace_file_contents "$tmp2" "$file"
   rm -f "$tmp"
 }
 
@@ -360,7 +383,9 @@ _git_ssh_register_match() {
   local pattern
   pattern=$(_git_ssh_escape_regex "$dir")
   local match_block
-  match_block="Match host $host exec \"echo \$PWD | grep -qE '${pattern}(/|\$)'\""$'\n'
+  _git_ssh_dir_is_safe "$dir" || return 1
+  # Anchored at both ends so /Volumes/x<dir> and <dir>-other do not match.
+  match_block="Match host $host exec \"pwd | grep -qE '^${pattern}(/|\$)'\""$'\n'
   match_block+="  HostName $host"$'\n'
   match_block+="  IdentityFile ${key}"$'\n'
   match_block+="  IdentitiesOnly yes"

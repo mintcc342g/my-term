@@ -24,13 +24,13 @@ fi'
       golang)
         log_step "configure Golang…"
         asdf plugin add golang https://github.com/kennyp/asdf-golang.git 2>/dev/null || true
-        rc_upsert_block "$ZPROFILE" "asdf-golang" '#. ${ASDF_DATA_DIR:-$HOME/.asdf}/plugins/golang/set-env.zsh'
+        rc_has_block "$ZPROFILE" "asdf-golang" || rc_upsert_block "$ZPROFILE" "asdf-golang" '#. ${ASDF_DATA_DIR:-$HOME/.asdf}/plugins/golang/set-env.zsh'
         log_done "Golang plugin added."
         ;;
       java)
         log_step "configure Java…"
         asdf plugin add java https://github.com/halcyon/asdf-java.git 2>/dev/null || true
-        rc_upsert_block "$ZPROFILE" "asdf-java" '#. ${ASDF_DATA_DIR:-$HOME/.asdf}/plugins/java/set-java-home.zsh'
+        rc_has_block "$ZPROFILE" "asdf-java" || rc_upsert_block "$ZPROFILE" "asdf-java" '#. ${ASDF_DATA_DIR:-$HOME/.asdf}/plugins/java/set-java-home.zsh'
         log_done "Java plugin added."
         ;;
     esac

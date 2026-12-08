@@ -22,7 +22,17 @@
 #     optional/<name>.<lang>.md if present, else the shared optional/<name>.md
 #     (if neither exists, leave the block untouched).
 #
-# Requires: $SCRIPT_DIR (set by install.sh) + log_step (from install.sh).
+# Requires: $SCRIPT_DIR (set by install.sh) + log_step (from install.sh), and
+# markers_state / warn_broken_markers / replace_file_contents from file-edit.sh.
+
+# Prints the names of the OPTIONAL blocks whose BEGIN marker is in DST_FILE.
+_md_optional_names() {
+  # grep returns exit 1 on no-match, which would kill the script under
+  # `set -o pipefail`.
+  { grep -oE '^<!-- MYTERM:OPTIONAL:[A-Za-z0-9._-]+:BEGIN -->$' "$1" || true; } \
+    | sed -E 's/^<!-- MYTERM:OPTIONAL:(.+):BEGIN -->$/\1/' \
+    | sort -u
+}
 
 md_refresh_optional_blocks() {
   local dst="$1"
@@ -30,12 +40,8 @@ md_refresh_optional_blocks() {
   [ -f "$dst" ] || return 0
   [ -d "$src_dir" ] || return 0
 
-  # grep returns exit 1 on no-match. Without `|| true` this kills the script
-  # under `set -o pipefail`. The empty-result case is handled by `[ -n ]` below.
   local names
-  names=$( { grep -oE '<!-- MYTERM:OPTIONAL:[A-Za-z0-9._-]+:BEGIN -->' "$dst" || true; } \
-          | sed -E 's/^<!-- MYTERM:OPTIONAL:(.+):BEGIN -->$/\1/' \
-          | sort -u)
+  names=$(_md_optional_names "$dst")
   [ -n "$names" ] || return 0
 
   local lang="${MYTERM_LANG:-en}"
@@ -49,19 +55,29 @@ md_refresh_optional_blocks() {
     [ -f "$src" ] || continue
     begin="<!-- MYTERM:OPTIONAL:${name}:BEGIN -->"
     end="<!-- MYTERM:OPTIONAL:${name}:END -->"
+    # A half-deleted block (BEGIN without END) would otherwise be "refreshed"
+    # by dropping everything after it.
+    if [ "$(markers_state "$dst" "$begin" "$end")" != "paired" ]; then
+      warn_broken_markers "$dst" "$begin"
+      continue
+    fi
 
     tmp="$dst.tmp.$$"
-    awk -v src="$src" -v begin="$begin" -v end="$end" '
+    if awk -v src="$src" -v begin="$begin" -v end="$end" '
       function emit_src(   line) {
         print begin
         while ((getline line < src) > 0) print line
         close(src)
         print end
       }
-      index($0, begin) { in_block = 1; emit_src(); next }
-      index($0, end)   { in_block = 0; next }
-      !in_block        { print }
-    ' "$dst" > "$tmp" && mv "$tmp" "$dst"
+      $0 == begin { in_block = 1; emit_src(); next }
+      $0 == end   { in_block = 0; next }
+      !in_block   { print }
+    ' "$dst" > "$tmp"; then
+      replace_file_contents "$tmp" "$dst"
+    else
+      rm -f "$tmp"
+    fi
     chmod 600 "$dst"
   done <<< "$names"
 }
@@ -69,17 +85,34 @@ md_refresh_optional_blocks() {
 # md_remove_optional_blocks DST_FILE
 #   - Strip every MYTERM:OPTIONAL:<name>:BEGIN/END block (markers + content)
 #     from DST_FILE. Inverse of the append in _install_default_instructions.
-#   - User content outside the markers is preserved. No-op if no blocks present.
+#   - User content outside the markers is preserved. No-op if no blocks present;
+#     a block whose markers are unpaired is left alone.
 md_remove_optional_blocks() {
   local dst="$1"
   [ -f "$dst" ] || return 0
-  grep -qE '<!-- MYTERM:OPTIONAL:[A-Za-z0-9._-]+:BEGIN -->' "$dst" 2>/dev/null || return 0
 
-  local tmp="$dst.tmp.$$"
-  awk '
-    /^<!-- MYTERM:OPTIONAL:[A-Za-z0-9._-]+:BEGIN -->$/ { in_block = 1; next }
-    /^<!-- MYTERM:OPTIONAL:[A-Za-z0-9._-]+:END -->$/   { in_block = 0; next }
-    !in_block                                          { print }
-  ' "$dst" > "$tmp" && mv "$tmp" "$dst"
+  local names name begin end tmp
+  names=$(_md_optional_names "$dst")
+  [ -n "$names" ] || return 0
+
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    begin="<!-- MYTERM:OPTIONAL:${name}:BEGIN -->"
+    end="<!-- MYTERM:OPTIONAL:${name}:END -->"
+    if [ "$(markers_state "$dst" "$begin" "$end")" != "paired" ]; then
+      warn_broken_markers "$dst" "$begin"
+      continue
+    fi
+    tmp="$dst.tmp.$$"
+    if awk -v begin="$begin" -v end="$end" '
+      $0 == begin { in_block = 1; next }
+      $0 == end   { in_block = 0; next }
+      !in_block   { print }
+    ' "$dst" > "$tmp"; then
+      replace_file_contents "$tmp" "$dst"
+    else
+      rm -f "$tmp"
+    fi
+  done <<< "$names"
   chmod 600 "$dst"
 }

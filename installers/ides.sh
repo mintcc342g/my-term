@@ -18,7 +18,7 @@ _deploy_lazyvim_config() (
   local -a existing_paths=("$config_dir")
   if [ "$mode" = update ]; then
     if [ ! -f "$config_dir/lazyvim.json" ] ||
-       ! rg -q -F 'LazyVim/LazyVim' "$config_dir/lua/config/lazy.lua"; then
+       ! grep -q -F 'LazyVim/LazyVim' "$config_dir/lua/config/lazy.lua"; then
       return 0
     fi
   else
@@ -52,7 +52,7 @@ _deploy_lazyvim_config() (
     return 1
   fi
   local lazy_config="$staged_config/lua/config/lazy.lua"
-  if ! rg -q '^\s*\{\s*import\s*=\s*"config\.extras"\s*\}' "$lazy_config"; then
+  if ! grep -qE '^[[:space:]]*\{[[:space:]]*import[[:space:]]*=[[:space:]]*"config\.extras"[[:space:]]*\}' "$lazy_config"; then
     if ! awk '
       !inserted && /^[[:space:]]*\{[[:space:]]*import[[:space:]]*=[[:space:]]*"plugins"[[:space:]]*\}/ {
         match($0, /^[[:space:]]*/)

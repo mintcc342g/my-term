@@ -24,6 +24,25 @@ RL_ERR_MARKER="$cache_dir/ratelimit.err"
 RL_ERR_MIN=60      # base backoff window (seconds)
 RL_ERR_MAX=1800    # cap (30 min)
 
+# Records a failed fetch. The marker holds the current backoff window in
+# seconds and its mtime is the moment of failure; statusline skips fetching
+# while (now - mtime) <= window. Each consecutive failure doubles the window.
+record_failure() {
+  local prev=0 next
+  if [ -f "$RL_ERR_MARKER" ]; then
+    prev=$(tr -dc '0-9' < "$RL_ERR_MARKER" 2>/dev/null)
+    [ -z "$prev" ] && prev=0
+  fi
+  if [ "$prev" -le 0 ]; then
+    next=$RL_ERR_MIN
+  else
+    next=$((prev * 2))
+    [ "$next" -gt "$RL_ERR_MAX" ] && next=$RL_ERR_MAX
+  fi
+  printf '%s\n' "$next" > "$RL_ERR_MARKER"
+  chmod 600 "$RL_ERR_MARKER" 2>/dev/null || true
+}
+
 ACCESS_TOKEN=""
 # macOS Keychain first
 CRED_JSON=$(/usr/bin/security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null)
@@ -41,7 +60,12 @@ if [ -n "$CRED_JSON" ]; then
 fi
 unset CRED_JSON
 
-[ -z "$ACCESS_TOKEN" ] && exit 1
+# No token (API-key login, signed out): without a backoff every render would
+# query the Keychain again.
+if [ -z "$ACCESS_TOKEN" ]; then
+  record_failure
+  exit 1
+fi
 
 # Reject tokens with dangerous characters to prevent curl config injection
 case "$ACCESS_TOKEN" in *$'\n'*|*$'\r'*|*'"'*|*'\\'*) exit 1;; esac
@@ -62,22 +86,8 @@ if [ -n "$RL_RESP" ] && printf '%s' "$RL_RESP" | jq -e '.five_hour' >/dev/null 2
   else
     rm -f "$tmp_rl" 2>/dev/null || true
   fi
-elif [ -n "$RL_RESP" ] && printf '%s' "$RL_RESP" | jq -e '.error' >/dev/null 2>&1; then
-  # Read previous backoff window (if any), double, cap. Marker content is the
-  # current window in seconds; mtime is the moment of failure. statusline
-  # treats (now - mtime) <= window as "still in backoff" and skips fetch.
-  prev=0
-  if [ -f "$RL_ERR_MARKER" ]; then
-    prev=$(tr -dc '0-9' < "$RL_ERR_MARKER" 2>/dev/null)
-    [ -z "$prev" ] && prev=0
-  fi
-  if [ "$prev" -le 0 ]; then
-    next=$RL_ERR_MIN
-  else
-    next=$((prev * 2))
-    [ "$next" -gt "$RL_ERR_MAX" ] && next=$RL_ERR_MAX
-  fi
-  printf '%s\n' "$next" > "$RL_ERR_MARKER"
-  chmod 600 "$RL_ERR_MARKER" 2>/dev/null || true
+else
+  # API error body, empty response (offline, timeout) or anything unparseable.
+  record_failure
 fi
 unset RL_RESP

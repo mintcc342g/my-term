@@ -14,6 +14,7 @@ log_done()  { echo "${GREEN_BOLD}✔${RESET} $*"; }
 
 # ── Source shared UI + installers ───────────────────────────────
 source "$SCRIPT_DIR/lib/ui.sh"
+source "$SCRIPT_DIR/lib/file-edit.sh"
 source "$SCRIPT_DIR/lib/rc-block.sh"
 source "$SCRIPT_DIR/lib/instructions-block.sh"
 source "$SCRIPT_DIR/lib/permissions.sh"
@@ -31,7 +32,10 @@ source "$SCRIPT_DIR/installers/codex.sh"
 source "$SCRIPT_DIR/installers/obsidian.sh"
 
 # ── Terminal cleanup on exit/interrupt ──────────────────────────
-trap 'printf "\033[?25h" 2>/dev/null; stty sane 2>/dev/null' EXIT INT TERM
+trap 'printf "\033[?25h" 2>/dev/null; stty sane 2>/dev/null' EXIT
+# Without an explicit exit a trapped signal only runs the handler and the script carries on.
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # ── OS check ────────────────────────────────────────────────────
 if [ "$(uname -s)" = "Linux" ]; then
@@ -75,9 +79,9 @@ while true; do
   menu_items+=("$L_MENU_INSTALL");  menu_actions+=("install")
   menu_items+=("$L_MENU_UPDATE");   menu_actions+=("update")
 
-  # Show Delete when an installed agent has my-term config to remove.
-  if { command -v claude &>/dev/null && _has_claude_files; } \
-     || { command -v codex &>/dev/null && _has_codex_files; }; then
+  # Show Delete when my-term config is left to remove, whether or not the
+  # agent CLI is still installed.
+  if _has_claude_files || _has_codex_files; then
     menu_items+=("$L_MENU_DELETE"); menu_actions+=("delete")
   fi
 

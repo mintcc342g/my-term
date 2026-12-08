@@ -208,6 +208,7 @@ _sync_claude_files() {
   umask 077
 
   # Verify target paths are not symlinks (prevent symlink attacks)
+  local _tgt
   for _tgt in "$HOME/.claude" "$HOME/.claude/memory" "$HOME/.claude/my-hooks" "$HOME/.claude/my-collab"; do
     if [[ -L "$_tgt" ]]; then
       log_fail "symlink detected at $_tgt — aborting for safety."
@@ -226,16 +227,24 @@ _sync_claude_files() {
   # OPTIONAL markers because the awk regex is anchored to the exact line.
   # Can be deleted once all users have run Update at least once.
   local _claude_md="$HOME/.claude/CLAUDE.md"
-  if [ -f "$_claude_md" ] && grep -qF '<!-- MYTERM:BEGIN -->' "$_claude_md"; then
+  local _legacy_state="absent"
+  [ -f "$_claude_md" ] \
+    && _legacy_state=$(markers_state "$_claude_md" '<!-- MYTERM:BEGIN -->' '<!-- MYTERM:END -->')
+  [ "$_legacy_state" = "broken" ] && warn_broken_markers "$_claude_md" '<!-- MYTERM:BEGIN -->'
+  if [ "$_legacy_state" = "paired" ]; then
     local _cleanup_tmp
     _cleanup_tmp=$(mktemp)
-    awk '
+    if awk '
       /^<!-- MYTERM:BEGIN -->$/ { in_block = 1; next }
       /^<!-- MYTERM:END -->$/   { in_block = 0; next }
       !in_block                 { print }
-    ' "$_claude_md" > "$_cleanup_tmp" && mv "$_cleanup_tmp" "$_claude_md"
-    chmod 600 "$_claude_md"
-    log_done "legacy MYTERM block removed from $_claude_md"
+    ' "$_claude_md" > "$_cleanup_tmp"; then
+      replace_file_contents "$_cleanup_tmp" "$_claude_md"
+      chmod 600 "$_claude_md"
+      log_done "legacy MYTERM block removed from $_claude_md"
+    else
+      rm -f "$_cleanup_tmp"
+    fi
   fi
 
   # CLAUDE.md managed blocks: refresh existing ones from repo source, then
@@ -288,9 +297,16 @@ _sync_claude_files() {
   if deny_rules="$(perm_claude_deny)"; then
     previous_rules="$(jq -ce 'arrays' "$managed_deny" 2>/dev/null)" || previous_rules='[]'
     perm_tmp=$(mktemp)
-    jq --argjson proj "$deny_rules" --argjson previous "$previous_rules" \
+    if jq --argjson proj "$deny_rules" --argjson previous "$previous_rules" \
       '.permissions.deny = (((.permissions.deny // []) - $previous) + $proj | unique)' \
-      "$tmp" > "$perm_tmp" && mv "$perm_tmp" "$tmp"
+      "$tmp" > "$perm_tmp"; then
+      mv "$perm_tmp" "$tmp"
+    else
+      rm -f "$perm_tmp"
+      # Cleared so managed-deny.json below is not updated to rules that were never written.
+      deny_rules=""
+      log_fail "Could not merge the shared deny list — permissions.deny left unchanged."
+    fi
   else
     log_fail "Could not render the shared deny list — permissions.deny left unchanged."
   fi
@@ -314,6 +330,19 @@ _sync_claude_files() {
       mv "$rw_tmp" "$tmp"
     else
       rm -f "$rw_tmp"
+    fi
+
+    # Step 1b: The gofmt hook used to read a $TOOL_INPUT variable that Claude
+    # Code never sets; hook input arrives as JSON on stdin.
+    local gofmt_fix_tmp
+    gofmt_fix_tmp=$(mktemp)
+    if jq --arg cmd "$(_gofmt_hook_command)" '
+      (.hooks.PostToolUse[]?.hooks[]?
+        | select((.command // "") | test("^echo \"\\$TOOL_INPUT\" .*gofmt")) | .command) = $cmd
+    ' "$tmp" > "$gofmt_fix_tmp"; then
+      mv "$gofmt_fix_tmp" "$tmp"
+    else
+      rm -f "$gofmt_fix_tmp"
     fi
 
     # Step 2: Add-only merge — add missing categories, groups and commands;
@@ -354,8 +383,12 @@ _sync_claude_files() {
   if jq -e 'has("respondToBashCommands")' "$proj_settings" >/dev/null 2>&1; then
     local rtb_tmp
     rtb_tmp=$(mktemp)
-    jq --slurpfile p "$proj_settings" '.respondToBashCommands //= $p[0].respondToBashCommands' \
-      "$tmp" > "$rtb_tmp" && mv "$rtb_tmp" "$tmp"
+    if jq --slurpfile p "$proj_settings" '.respondToBashCommands //= $p[0].respondToBashCommands' \
+      "$tmp" > "$rtb_tmp"; then
+      mv "$rtb_tmp" "$tmp"
+    else
+      rm -f "$rtb_tmp"
+    fi
   fi
 
   # statusLine: skip (handled by HUD installer separately)
@@ -425,6 +458,12 @@ _install_default_instructions() {
   done
 }
 
+# The PostToolUse command that formats an edited Go file. Claude Code passes
+# the hook its input as JSON on stdin.
+_gofmt_hook_command() {
+  printf '%s' 'jq -r '"'"'.tool_input.file_path // empty'"'"' | while IFS= read -r f; do if [[ "$f" == *.go ]]; then gofmt -w -- "$f"; fi; done'
+}
+
 # Add PostToolUse hooks for languages detected in PATH. Idempotent — never
 # touches existing hooks. Called from fresh-install path only (not Update).
 _setup_language_hooks() {
@@ -439,11 +478,12 @@ _setup_language_hooks() {
         "$L_YES" \
         "$L_NO_SKIP"
       if [ "$gofmt_choice" = "0" ]; then
-        local GOFMT_CMD='echo "$TOOL_INPUT" | jq -r '"'"'.file_path // empty'"'"' | while IFS= read -r f; do [[ -n "$f" && "$f" == *.go ]] && gofmt -w -- "$f"; done'
+        local GOFMT_CMD
+        GOFMT_CMD="$(_gofmt_hook_command)"
         local gofmt_tmp
         gofmt_tmp="$(mktemp)"
         if jq --arg gofmtCmd "$GOFMT_CMD" \
-          '.hooks.PostToolUse[0].hooks += [{"type": "command", "command": $gofmtCmd}]' \
+          '.hooks.PostToolUse += [{"matcher": "Write|Edit", "hooks": [{"type": "command", "command": $gofmtCmd}]}]' \
           "$SETTINGS" > "$gofmt_tmp"; then
           mv "$gofmt_tmp" "$SETTINGS"
           log_done "Added gofmt hook to Claude settings."
@@ -664,14 +704,17 @@ delete_ai_tools() {
   fi
 
   log_start "Deleting my-term footprint…"
-  if command -v claude &>/dev/null && _has_claude_files; then
+  # What my-term left behind is removed whether or not the CLI is still
+  # installed: none of this needs the CLI, and a user who uninstalled it first
+  # would otherwise keep the leftovers.
+  if _has_claude_files; then
     _delete_settings_json
     _delete_owned_dirs
     _delete_claude_json_codex
     _delete_claude_md_optional
     _delete_wk_skill "$HOME/.claude/skills/wk"
   fi
-  if command -v codex &>/dev/null && _has_codex_files; then
+  if _has_codex_files; then
     _delete_codex_files
   fi
   _delete_rc_blocks
@@ -702,13 +745,7 @@ _delete_owned_dirs() {
 # SSH key files referenced by the git-ssh block are left in place.
 _delete_rc_blocks() {
   local f t
-  local tags="brew-shellenv asdf-shims asdf-golang asdf-java pyenv-path pyenv-init zsh-syntax-highlighting zsh-autosuggestions television git-ssh"
-  local tool
-  for tool in claude codex herdr; do
-    if command -v "$tool" &>/dev/null; then
-      tags="$tags $tool-alias"
-    fi
-  done
+  local tags="brew-shellenv asdf-shims asdf-golang asdf-java pyenv-path pyenv-init zsh-syntax-highlighting zsh-autosuggestions television git-ssh claude-alias codex-alias herdr-alias"
   for f in "${ZDOTDIR:-$HOME}/.zshrc" "$HOME/.zshrc" "$HOME/.zprofile"; do
     [ -f "$f" ] || continue
     for t in $tags; do

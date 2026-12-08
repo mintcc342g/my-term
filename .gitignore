@@ -2,3 +2,5 @@
 .claude/*
 CLAUDE.md
 my-claude/memory/*
+.DS_Store
+nvim.log

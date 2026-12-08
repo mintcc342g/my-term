@@ -22,7 +22,7 @@ usage() {
 session_id=""
 case "$#" in
   0) ;;
-  2) [[ "$1" == "--resume" && -n "$2" ]] || usage; session_id="$2" ;;
+  2) [[ "$1" == "--resume" && "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || usage; session_id="$2" ;;
   *) usage ;;
 esac
 

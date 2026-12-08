@@ -273,14 +273,14 @@ _pn_print_lines() {
 # cut. Sets _pn_ws_cwd / _pn_ws_branch / _pn_ws_up_vw; fails when even the
 # shortest form overflows.
 _pn_fit_workspace() {
-  local budget=$1
+  local budget=$1 room
   _pn_ws_cwd="$short_dir"
   _pn_ws_branch="$git_branch"
   _pn_ws_up_vw=0
 
   if [ -n "$_pn_ws_branch" ]; then
     _pn_ws_up_vw=$(_ws_upstream_vw "$git_upstream_state" "$git_ahead" "$git_behind")
-    local room=$(( budget - PN_ICON_CELL_W - _pn_ws_up_vw ))
+    room=$(( budget - PN_ICON_CELL_W - _pn_ws_up_vw ))
     measure_text "$_pn_ws_branch"
     if [ "$VIS_W" -gt "$room" ]; then
       [ "$room" -le "$PN_MIN_BRANCH_LEN" ] && return 1
@@ -289,7 +289,7 @@ _pn_fit_workspace() {
     fi
   fi
 
-  local room=$(( budget - PN_ICON_CELL_W ))
+  room=$(( budget - PN_ICON_CELL_W ))
   measure_text "$_pn_ws_cwd"
   if [ "$VIS_W" -gt "$room" ]; then
     _pn_ws_cwd="${_pn_ws_cwd##*/}"

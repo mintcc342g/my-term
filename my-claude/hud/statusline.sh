@@ -21,8 +21,21 @@ tmp_dir="$HOME/.claude/my-hud/tmp"
 mkdir -p "$cache_dir" "$tmp_dir" 2>/dev/null || true
 chmod 700 "$cache_dir" "$tmp_dir" 2>/dev/null || true
 
+# Text is cut and colored one character at a time below; outside a UTF-8
+# locale bash slices by byte and would split every multi-byte glyph.
+utf8_probe=$'\xe2\x94\x80'
+if [ "${#utf8_probe}" -ne 1 ]; then
+  for utf8_locale in en_US.UTF-8 C.UTF-8; do
+    { LC_ALL="$utf8_locale"; } 2>/dev/null
+    [ "${#utf8_probe}" -eq 1 ] && break
+  done
+fi
+
 # ── Parse stdin JSON ────────────────────────────────────────────
-IFS=$'\t' read -r cwd model_name pct input_tokens cache_create cache_read total_duration_ms stdin_rl_5h_pct stdin_rl_5h_reset stdin_rl_wk_pct stdin_rl_wk_reset effort_level < <(
+# Fields are joined with the unit separator: tab counts as whitespace to
+# `read`, which merges consecutive tabs and shifts every field after an empty one.
+FIELD_SEP=$'\x1f'
+IFS=$FIELD_SEP read -r cwd model_name pct input_tokens cache_create cache_read total_duration_ms stdin_rl_5h_pct stdin_rl_5h_reset stdin_rl_wk_pct stdin_rl_wk_reset effort_level < <(
   printf '%s' "$input" | jq -r '[
     (.workspace.current_dir // .cwd // ""),
     (.model.display_name // "Unknown"),
@@ -36,7 +49,7 @@ IFS=$'\t' read -r cwd model_name pct input_tokens cache_create cache_read total_
     (.rate_limits.seven_day.used_percentage // ""),
     (.rate_limits.seven_day.resets_at // ""),
     (.effort.level // "")
-  ] | @tsv'
+  ] | map(tostring) | join("\u001f")'
 )
 
 [ -z "$cwd" ] && cwd="$PWD"
@@ -183,8 +196,8 @@ cache_is_fresh() {
   [ -f "$RL_CACHE" ] || return 1
   local now iso_5h iso_wk epoch_5h epoch_wk
   now=$(date +%s)
-  IFS=$'\t' read -r iso_5h iso_wk < <(
-    jq -r '[(.five_hour.resets_at // ""), (.seven_day.resets_at // "")] | @tsv' \
+  IFS=$FIELD_SEP read -r iso_5h iso_wk < <(
+    jq -r '[(.five_hour.resets_at // ""), (.seven_day.resets_at // "")] | map(tostring) | join("\u001f")' \
       < "$RL_CACHE" 2>/dev/null
   )
   if [ -z "$iso_5h" ] || [ -z "$iso_wk" ]; then
@@ -255,24 +268,24 @@ if [ "$rl_source" != "stdin" ]; then
   unset _err_in_backoff _err_marker_mtime
 
   if [ -f "$RL_CACHE" ] && jq -e '.five_hour' < "$RL_CACHE" >/dev/null 2>&1; then
-    IFS=$'\t' read -r rl_5h_pct rl_5h_reset rl_wk_pct rl_wk_reset < <(
+    IFS=$FIELD_SEP read -r rl_5h_pct rl_5h_reset rl_wk_pct rl_wk_reset < <(
       jq -r '[
         (.five_hour.utilization // ""),
         (.five_hour.resets_at // ""),
         (.seven_day.utilization // ""),
         (.seven_day.resets_at // "")
-      ] | @tsv' < "$RL_CACHE" 2>/dev/null
+      ] | map(tostring) | join("\u001f")' < "$RL_CACHE" 2>/dev/null
     )
   fi
 fi
 
 if [ -n "$rl_5h_pct" ]; then
-  rl_5h_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_5h_pct" 2>/dev/null)
+  rl_5h_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_5h_pct" 2>/dev/null || echo 0)
 else
   rl_5h_pct=0
 fi
 if [ -n "$rl_wk_pct" ]; then
-  rl_wk_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_wk_pct" 2>/dev/null)
+  rl_wk_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_wk_pct" 2>/dev/null || echo 0)
 else
   rl_wk_pct=0
 fi
@@ -420,32 +433,15 @@ fi
 [[ "$TERM_WIDTH" =~ ^[0-9]+$ ]] || TERM_WIDTH=80
 [[ "$TERM_HEIGHT" =~ ^[0-9]+$ ]] || TERM_HEIGHT=24
 
-# Minimum width — below this, output nothing.
-# Auto-derived from the smallest compact composition (render-compact.sh
-# final fallback): "…/dir" + 5H + CTX segments, +2 caps, +2 separators.
-if [[ "$short_dir" == "$HOME" || "$short_dir" == "~" ]]; then
-  _mw_dir=" ~ "
-else
-  _mw_dir=" …/$(basename "$short_dir") "
-fi
-_mw_5h=" 5H:${rl_5h_pct}% "
-_mw_ctx=" CTX:${pct}% "
-MIN_WIDTH=$(( ${#_mw_dir} + ${#_mw_5h} + ${#_mw_ctx} + 2 + 2 ))
-
 # Height thresholds (rows): below MIN → hide entirely, below COMPACT → force
 # compact so the multi-line full HUD doesn't eat scarce vertical space.
 MIN_HEIGHT=10
 COMPACT_HEIGHT_THRESHOLD=50
 
-# Hide entirely if too short, or too narrow for the classic compact line.
-# The panels layout measures its own content and prints nothing when it cannot fit.
+# Hide entirely if too short.
 if [ "$TERM_HEIGHT" -lt "$MIN_HEIGHT" ] 2>/dev/null; then
   exit 0
 fi
-if [ "$hud_layout" = "classic" ] && [ "$TERM_WIDTH" -lt "$MIN_WIDTH" ] 2>/dev/null; then
-  exit 0
-fi
-
 # Claude Code draws the status line inside horizontal padding, so the panels
 # layout cannot use the full terminal width.
 PANELS_SIDE_PADDING=2
@@ -468,16 +464,6 @@ fi
 
 IW=$(( OW - 2 ))
 
-# The renderers color text one character at a time; outside a UTF-8 locale
-# bash slices by byte and would split every multi-byte glyph.
-utf8_probe=$'\xe2\x94\x80'
-if [ "${#utf8_probe}" -ne 1 ]; then
-  for utf8_locale in en_US.UTF-8 C.UTF-8; do
-    { LC_ALL="$utf8_locale"; } 2>/dev/null
-    [ "${#utf8_probe}" -eq 1 ] && break
-  done
-fi
-
 # ── Load theme + render engine ──────────────────────────────────
 # Verify source files: reject symlinks
 for _sf in "$SCRIPT_DIR/render.sh" "$SCRIPT_DIR/render-compact.sh" "$SCRIPT_DIR/render-panels.sh"; do
@@ -487,6 +473,25 @@ for _sf in "$SCRIPT_DIR/render.sh" "$SCRIPT_DIR/render-compact.sh" "$SCRIPT_DIR/
 done
 source "$SCRIPT_DIR/render.sh"
 source "$SCRIPT_DIR/render-compact.sh"
+
+# Classic hides below the width of its smallest compact composition
+# (render-compact.sh final fallback): "…/dir" + 5H + CTX segments, +2 caps,
+# +2 separators. The panels layout measures its own content instead.
+if [ "$hud_layout" = "classic" ]; then
+  if [[ "$short_dir" == "$HOME" || "$short_dir" == "~" ]]; then
+    _mw_dir=" ~ "
+  else
+    _mw_dir=" …/$(basename "$short_dir") "
+  fi
+  _mw_5h=" 5H:${rl_5h_pct}% "
+  _mw_ctx=" CTX:${pct}% "
+  measure_text "$_mw_dir"
+  MIN_WIDTH=$(( VIS_W + ${#_mw_5h} + ${#_mw_ctx} + 2 + 2 ))
+  if [ "$TERM_WIDTH" -lt "$MIN_WIDTH" ]; then
+    exit 0
+  fi
+fi
+
 # Validate theme name (prevent path traversal)
 if [[ ! "$theme" =~ ^[a-zA-Z0-9_-]+$ ]]; then
   theme="aemeath"

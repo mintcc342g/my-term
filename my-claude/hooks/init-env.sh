@@ -7,7 +7,7 @@
 [ -z "$CLAUDE_ENV_FILE" ] && exit 0
 
 ZPROFILE="${ZDOTDIR:-$HOME}/.zprofile"
-if [ -f "$ZPROFILE" ] && [ ! -L "$ZPROFILE" ]; then
+if [ -f "$ZPROFILE" ]; then
   source "$ZPROFILE"
 fi
 

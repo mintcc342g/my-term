@@ -14,10 +14,8 @@ install_pyenv() {
   local ZPROFILE="${ZDOTDIR:-$HOME}/.zprofile"
   local ZSHRC="${ZDOTDIR:-$HOME}/.zshrc"
 
-  rc_upsert_block "$ZPROFILE" "pyenv-path" 'if [[ ":$PATH:" != *":$HOME/.pyenv/bin:"* ]]; then
-  export PATH="$HOME/.pyenv/bin:$PATH"
-  export PATH="$PYENV_ROOT/bin:$PATH"
-fi'
+  # brew already puts the pyenv binary on PATH, and `pyenv init` adds the shims.
+  rc_upsert_block "$ZPROFILE" "pyenv-path" 'export PYENV_ROOT="$HOME/.pyenv"'
 
   rc_upsert_block "$ZSHRC" "pyenv-init" 'if command -v pyenv 1>/dev/null 2>&1; then
   eval "$(pyenv init --no-rehash -)"

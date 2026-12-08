@@ -27,16 +27,18 @@ _grad_text() {
 }
 
 
-# Builds _compact_segs and _compact_w (caps and separators included) from the
-# values of render_compact, honoring the section toggles and its show_* flags.
+# _compact_segments <dir> <branch> <model> <5h_pct> <ctx_pct>
+# Builds _compact_segs and _compact_w (caps and separators included), honoring
+# the section toggles. An empty branch or model leaves that segment out.
 _compact_segments() {
+  local compact_dir="$1" git_branch="$2" model="$3" rl_5h="$4" ctx="$5"
   _compact_segs=()
   if [ "${sec_workspace:-true}" = "true" ]; then
     _compact_segs+=(" ${compact_dir} ")
-    [ -n "$git_branch" ] && [ "$show_branch" = 1 ] && _compact_segs+=(" ${git_branch} ")
+    [ -n "$git_branch" ] && _compact_segs+=(" ${git_branch} ")
   fi
   if [ "${sec_claude:-true}" = "true" ]; then
-    [ -n "$model" ] && [ "$show_model" = 1 ] && _compact_segs+=(" ${model} ")
+    [ -n "$model" ] && _compact_segs+=(" ${model} ")
     _compact_segs+=(" 5H:${rl_5h}% " " CTX:${ctx}% ")
   fi
 
@@ -54,7 +56,6 @@ render_compact() {
   # Dir: …/current_dir
   local dir_name
   dir_name=$(basename "$cwd")
-  [ "$dir_name" = "~" ] && dir_name="~"
   local compact_dir="…/${dir_name}"
   if [[ "$cwd" == "$HOME" || "$cwd" == "~" ]]; then compact_dir="~"; fi
 
@@ -72,10 +73,15 @@ render_compact() {
   fi
 
   # Progressive truncation: the model goes first, then the branch.
-  local show_model=1 show_branch=1
-  _compact_segments
-  if [ "$_compact_w" -gt "$OW" ]; then show_model=0; _compact_segments; fi
-  if [ "$_compact_w" -gt "$OW" ]; then show_branch=0; _compact_segments; fi
+  _compact_segments "$compact_dir" "$git_branch" "$model" "$rl_5h" "$ctx"
+  if [ "$_compact_w" -gt "$OW" ]; then
+    model=""
+    _compact_segments "$compact_dir" "$git_branch" "$model" "$rl_5h" "$ctx"
+  fi
+  if [ "$_compact_w" -gt "$OW" ]; then
+    git_branch=""
+    _compact_segments "$compact_dir" "$git_branch" "$model" "$rl_5h" "$ctx"
+  fi
 
   local count=${#_compact_segs[@]} total_w=$_compact_w s
   [ "$count" -eq 0 ] && return 0

@@ -93,4 +93,7 @@ if [[ ! -f "$DIRECTIVE_FILE" ]]; then
 fi
 
 directive=$(<"$DIRECTIVE_FILE")
-printf '%s\n' "${directive//\{\{AGENT_LIST\}\}/$agent_list}"
+# Split around the placeholder instead of using ${var//pattern/replacement}:
+# Bash 5.2 expands & inside the replacement.
+placeholder='{{AGENT_LIST}}'
+printf '%s%s%s\n' "${directive%%"$placeholder"*}" "$agent_list" "${directive#*"$placeholder"}"

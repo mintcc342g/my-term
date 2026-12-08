@@ -117,6 +117,7 @@ _codepoint_width() {
 
 # ── Bar builder ─────────────────────────────────────────────────
 bar() {
+  local i
   local pct=$1 w=$2
   local filled=$(( pct * w / 100 ))
   [ "$filled" -lt 0 ] && filled=0
@@ -162,6 +163,7 @@ row() {
 
 # ── Separator ───────────────────────────────────────────────────
 sep_line() {
+  local i
   local label=" $1 "
   local label_len=${#label}
   printf '%s├' "$(grad_fg 0 $OW)"
@@ -178,6 +180,7 @@ sep_line() {
 
 # ── Top border ──────────────────────────────────────────────────
 build_top() {
+  local i
   local title=" CLAUDE HUD "
   local tl=${#title}
 
@@ -208,6 +211,7 @@ build_top() {
 
 # ── Bottom border ───────────────────────────────────────────────
 build_bottom() {
+  local i
   local user="${USER:-$(whoami)}"
   local label=" ${user} "
   local ll=${#label}
@@ -258,6 +262,7 @@ metric_row() {
 }
 
 metric_row_inv() {
+  local i
   local label="$1" pct=$2 reset="${3:-}"
   local pct_str sc bar_color
   [[ "$pct" =~ ^[0-9]+$ ]] || pct=0

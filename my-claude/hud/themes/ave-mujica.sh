@@ -9,9 +9,7 @@ TITLE_FG_R=190; TITLE_FG_G=185; TITLE_FG_B=185
 USER_BG_R=190;  USER_BG_G=185;  USER_BG_B=185
 USER_FG_R=85;   USER_FG_G=12;   USER_FG_B=30
 
-DECO_BEFORE=""
 DECO_ICON=$'\xef\x86\x86'  # crescent moon
-DECO_AFTER=""
 DECO_FMT=" %s "
 DECO_LEN=3
 DECO_USE_GRAD=1
@@ -38,7 +36,3 @@ C_SEP="$FD"
 # Compact powerline segment colors (bg R G B, fg R G B)
 COMPACT_FG="$(fg 236 239 244)"  # bright white
 COMPACT_SEP="$(fg 200 195 195)"  # muted warm white separator
-CSEG1_BG=(85 12 30);     CSEG1_FG=(200 178 180)   # dir — crimson bg
-CSEG2_BG=(105 50 62);    CSEG2_FG=(200 178 180)   # branch — dark wine bg
-CSEG3_BG=(60 45 50);     CSEG3_FG=(155 100 115)   # model — dark bg
-CSEG4_BG=(46 52 64);     CSEG4_FG=(138 55 68)     # 5H — Nord0 bg
