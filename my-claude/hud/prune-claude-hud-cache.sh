@@ -27,17 +27,13 @@ for f in "$cache_dir"/*; do
   m=$(stat -f %m "$f" 2>/dev/null || echo 0)
   fage=$((now - m))
 
+  # Suffixed names are temporary files left behind by an interrupted write.
   case "$base" in
-    git-branch|ratelimit.json|session-start|prune.stamp)
-      [ "$fage" -gt "$general_max_age_seconds" ] && rm -f "$f" 2>/dev/null || true
-      ;;
-    git-branch.*|ratelimit.*|session-start.*|prune.*)
-      [ "$fage" -gt "$orphan_tmp_seconds" ] && rm -f "$f" 2>/dev/null || true
-      ;;
-    *)
-      [ "$fage" -gt "$general_max_age_seconds" ] && rm -f "$f" 2>/dev/null || true
-      ;;
+    ratelimit.json|prune.stamp) max_age_seconds=$general_max_age_seconds ;;
+    git-branch.*|ratelimit.*|session-start.*|prune.*) max_age_seconds=$orphan_tmp_seconds ;;
+    *) max_age_seconds=$general_max_age_seconds ;;
   esac
+  [ "$fage" -gt "$max_age_seconds" ] && rm -f "$f" 2>/dev/null || true
 done
 
 # Remove orphaned temporary files.

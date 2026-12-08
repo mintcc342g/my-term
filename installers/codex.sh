@@ -95,11 +95,7 @@ _sync_codex_files() {
   if [ -e "$codex_home/AGENTS.override.md" ] && [ -s "$codex_home/AGENTS.override.md" ]; then
     log_step "Codex AGENTS.override.md takes precedence over AGENTS.md."
   fi
-  if [ -L "$codex_home/AGENTS.md" ]; then
-    log_fail "Cannot update symlinked Codex instructions: $codex_home/AGENTS.md"
-  else
-    _sync_agent_instructions "$codex_home/AGENTS.md"
-  fi
+  _sync_agent_instructions "$codex_home/AGENTS.md"
 
   # Command rules do not depend on the sandbox profile, so they are installed
   # even when an existing profile makes _sync_codex_permissions back off.
@@ -199,16 +195,15 @@ _has_codex_files() {
 _delete_codex_files() {
   local codex_home="${CODEX_HOME:-$HOME/.codex}"
   local instructions="$codex_home/AGENTS.md" wiki="$codex_home/my-wiki"
-  if [ ! -L "$instructions" ]; then
-    md_remove_optional_blocks "$instructions"
-  fi
+  md_remove_optional_blocks "$instructions"
   if _set_codex_wiki_hook remove && [ -d "$wiki" ] && [ ! -L "$wiki" ]; then
     rm -f "$wiki/wikis" "$wiki/wiki-path" "$wiki/wk-trigger.sh" "$wiki/wk-directive.md"
     rmdir "$wiki" 2>/dev/null || true
   fi
   local permissions="$codex_home/my-permissions"
   if _set_codex_command_hook remove && [ -d "$permissions" ] && [ ! -L "$permissions" ]; then
-    rm -f "$permissions/deny-commands.sh" "$permissions/denied-commands" "$permissions/denied-paths"
+    rm -f "$permissions/deny-commands.sh" "$permissions/denied-commands" "$permissions/denied-paths" \
+      "$permissions/command-wrappers"
     rmdir "$permissions" 2>/dev/null || true
   fi
   _delete_wk_skill "$HOME/.agents/skills/wk"

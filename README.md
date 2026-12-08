@@ -176,7 +176,7 @@ ssh -T git@github.com
 에이전트가 무심코 비밀을 여는 일을 막는 정도의 장치입니다. 작업이 끊기지 않도록 아래 두 가지는 막지 않습니다.
 
 - 에이전트가 실행한 프로그램이 파일을 읽는 것. 테스트가 `.env`를 읽거나 `curl`이 인증서를 읽는 일은 그대로 됩니다.
-- 이름이 드러나지 않는 접근. 경로를 변수로 조립하거나 스크립트 안에서 파일을 열면 훅이 알아채지 못합니다.
+- 이름이 드러나지 않는 접근. 경로를 변수로 조립하거나 스크립트 안에서 파일을 열면 훅이 알아채지 못합니다. `cat .en{v,}` 같은 중괄호 확장이나 `find . -exec cat {} +`도 여기에 듭니다.
 
 이것까지 막으려면 OS 차원에서 차단해야 하고, 그러면 테스트나 `curl`도 같이 막힙니다. 필요하면 직접 설정을 더하세요.
 
@@ -486,7 +486,7 @@ my-term stops the agents from reading sensitive files (`.env`, `.ssh`, `*.pem`, 
 This is a safety net for accidental reads, not a hard boundary. Two things get through by design, so that normal work isn't interrupted:
 
 - Programs the agent runs can still read these files. Your tests can load `.env`, and `curl` can read its CA certificates.
-- Indirect access isn't detected. The hook only sees the command line, so a path built from variables or a file opened inside a script goes unnoticed.
+- Indirect access isn't detected. The hook only sees the command line, so a path built from variables or a file opened inside a script goes unnoticed. Brace expansion such as `cat .en{v,}` and `find . -exec cat {} +` fall here too.
 
 Closing these gaps requires OS-level blocking, which also breaks tests and `curl`. If you need it:
 
@@ -796,7 +796,7 @@ ssh -T git@github.com
 うっかり機密情報を読んでしまう事故を防ぐための仕組みで、完全な防御ではありません。作業を止めないために、次の 2 つは防いでいません。
 
 - エージェントが実行したプログラムからの読み取り。テストは `.env` を読めますし、`curl` も証明書を読めます。
-- 名前が出てこないアクセス。フックが見るのはコマンドの文字列だけなので、変数で組み立てたパスや、スクリプトの中で開くファイルには気づけません。
+- 名前が出てこないアクセス。フックが見るのはコマンドの文字列だけなので、変数で組み立てたパスや、スクリプトの中で開くファイルには気づけません。`cat .en{v,}` のようなブレース展開や `find . -exec cat {} +` もここに入ります。
 
 ここまで防ぐには OS レベルの制限が必要ですが、そうするとテストや `curl` も動かなくなります。それでも必要なら、次の設定を足してください。
 

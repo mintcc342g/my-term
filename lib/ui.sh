@@ -192,8 +192,8 @@ ui_menu() {
         if [ "$i" -eq "$sel" ]; then
           if [ -n "${_descs[$sel]:-}" ]; then
             local _pad=$(( _maxw - ${#label} )); [ "$_pad" -lt 0 ] && _pad=0
-            printf '  %s❯ %s%s%*s   %s\033[3m%s%s\n' \
-              "$UI_CYAN" "$label" "$UI_RESET" "$_pad" "" "$UI_DIM" "${_descs[$sel]}" "$UI_RESET"
+            printf '  %s❯ %s%s%*s   %s%s%s%s\n' \
+              "$UI_CYAN" "$label" "$UI_RESET" "$_pad" "" "$UI_DIM" "$UI_ITALIC" "${_descs[$sel]}" "$UI_RESET"
           else
             echo "  ${UI_CYAN}❯ ${label}${UI_RESET}"
           fi
@@ -432,12 +432,26 @@ ui_confirm_run() {
   esac
 }
 
+# ── Tab completion for `read -e` path prompts ──────────────────
+# Tab cycles through matches inline and Shift+Tab cycles back, ignoring case
+# and skipping hidden names unless a leading dot is typed. Emacs mode comes
+# first because a non-interactive shell starts with Readline off, and every
+# call is allowed to fail so an unsupported binding is harmless under `set -e`.
+ui_enable_path_completion() {
+  set -o emacs 2>/dev/null || true
+  bind '"\t": menu-complete' 2>/dev/null || true
+  bind '"\e[Z": menu-complete-backward' 2>/dev/null || true
+  bind 'set completion-ignore-case on' 2>/dev/null || true
+  bind 'set match-hidden-files off' 2>/dev/null || true
+}
+
 # ── ui_confirm_run gated on a command existing in PATH ─────────
 # Usage: ui_confirm_if_command <cmd> "Label" function_name [hint]
 # If <cmd> is on PATH, prompt Yes/No and run function on Yes.
 # Otherwise, log a skip message naming the missing dependency (defaults to <cmd>).
 ui_confirm_if_command() {
-  local cmd="$1" label="$2" func="$3" hint="${4:-$cmd}"
+  local cmd="$1" label="$2" func="$3"
+  local hint="${4:-$cmd}"
   if command -v "$cmd" &>/dev/null; then
     ui_confirm_run "$label" "$func"
   else
@@ -451,7 +465,8 @@ ui_confirm_if_command() {
 # If <dir> exists, prompt Yes/No and run function on Yes.
 # Otherwise, log a skip message naming the missing dependency (defaults to <dir>).
 ui_confirm_if_dir() {
-  local dir="$1" label="$2" func="$3" hint="${4:-$dir}"
+  local dir="$1" label="$2" func="$3"
+  local hint="${4:-$dir}"
   if [ -d "$dir" ]; then
     ui_confirm_run "$label" "$func"
   else

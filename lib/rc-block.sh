@@ -14,7 +14,8 @@
 #     content. A caller that does not handle the failure stops under `set -e`.
 # CONTENT may be a multi-line string.
 #
-# Requires: markers_state, warn_broken_markers and replace_file_contents from file-edit.sh.
+# Requires: markers_state, warn_broken_markers, replace_file_contents and remove_block
+# from file-edit.sh.
 
 # rc_has_block FILE TAG
 rc_has_block() {
@@ -69,26 +70,5 @@ rc_upsert_block() {
 # left as-is. The leading blank line upsert may have added is left untouched
 # (cosmetic only).
 rc_remove_block() {
-  local file="$1" tag="$2"
-  local begin="#-- my-term:${tag}: start"
-  local end="#-- my-term:${tag}: end"
-
-  [ -f "$file" ] || return 0
-  case "$(markers_state "$file" "$begin" "$end")" in
-    paired) ;;
-    absent) return 0 ;;
-    *) warn_broken_markers "$file" "$begin"; return 0 ;;
-  esac
-
-  local tmp
-  tmp=$(mktemp)
-  if awk -v begin="$begin" -v end="$end" '
-    $0 == begin { in_block = 1; next }
-    $0 == end   { in_block = 0; next }
-    !in_block   { print }
-  ' "$file" > "$tmp"; then
-    replace_file_contents "$tmp" "$file"
-  else
-    rm -f "$tmp"
-  fi
+  remove_block "$1" "#-- my-term:${2}: start" "#-- my-term:${2}: end"
 }

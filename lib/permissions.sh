@@ -4,7 +4,7 @@
 # Source list: my-ai/permissions/permissions.json
 #   files, directories, globs  the agent may not open itself, at any path
 #   commands                   the agent may not run, however the call is spelled
-#   commandWrappers            prefixes Codex command rules also match
+#   commandWrappers            prefixes the hook looks past and Codex command rules also match
 #
 # The deny-commands.sh hook is the judge for shell commands in both agents, and
 # for Codex's patch tool, so both decide alike. It reads the call's text only:
@@ -56,7 +56,7 @@ perm_codex_rules() {
   ' "$(_permissions_source)"
 }
 
-# Installs the PreToolUse hook script and the two lists it reads into $1.
+# Installs the PreToolUse hook script and the lists it reads into $1.
 perm_install_command_hook() {
   local target_dir="$1"
   mkdir -p "$target_dir" || return 1
@@ -64,5 +64,6 @@ perm_install_command_hook() {
   chmod 700 "$target_dir/deny-commands.sh" || return 1
   jq -r '.commands[]' "$(_permissions_source)" > "$target_dir/denied-commands" || return 1
   jq -r '.files[], .directories[], .globs[]' "$(_permissions_source)" > "$target_dir/denied-paths" || return 1
-  chmod 600 "$target_dir/denied-commands" "$target_dir/denied-paths"
+  jq -r '.commandWrappers[]' "$(_permissions_source)" > "$target_dir/command-wrappers" || return 1
+  chmod 600 "$target_dir/denied-commands" "$target_dir/denied-paths" "$target_dir/command-wrappers"
 }

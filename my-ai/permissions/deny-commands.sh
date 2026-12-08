@@ -7,7 +7,7 @@
 # and a Codex apply_patch call that targets a denied file or directory.
 # Only the command text is judged. Programs the command starts are not
 # restricted, so a test run can still load the project's .env.
-# The installer writes both lists next to this script.
+# The installer writes the lists next to this script.
 
 deny() {
   jq -n --arg reason "$1" '{
@@ -27,8 +27,9 @@ read_list() { grep -v '^[[:space:]]*$' "$list_dir/$1" 2>/dev/null; }
 
 denied_commands="$(read_list denied-commands | paste -sd '|' -)"
 denied_paths="$(read_list denied-paths)"
+command_wrappers="$(read_list command-wrappers | paste -sd '|' -)"
 # Without the lists nothing can be checked, so refuse rather than let it all through.
-if [ -z "$denied_commands" ] || [ -z "$denied_paths" ]; then
+if [ -z "$denied_commands" ] || [ -z "$denied_paths" ] || [ -z "$command_wrappers" ]; then
   deny "my-term cannot read its deny lists in $list_dir. Run the my-term installer's Update."
 fi
 
@@ -51,6 +52,17 @@ deny_named_path() {
   local named_path
   named_path="$(grep -Eio -m 1 "$path_pattern" <<< "$1" | head -n 1 | tr -d '[:space:]')"
   [ -z "$named_path" ] || deny "my-term blocks direct access to '$named_path'."
+}
+
+# A glob names its files only once the shell expands it, so expand it the same
+# way and judge what it names.
+deny_globbed_paths() {
+  local word
+  for word in "$@"; do
+    [[ "$word" == *[*?[]* ]] || continue
+    word="${word/#\~/$HOME}"
+    deny_named_path "$(cd "${working_dir:-.}" 2>/dev/null && compgen -G "$word" | head -n 200)"
+  done
 }
 
 # A recursive read never names the file, so look inside the directory it
@@ -98,8 +110,29 @@ if [ "$(jq -r '.tool_name // empty' <<< "$payload" 2>/dev/null)" = apply_patch ]
 fi
 
 # Quotes and backslashes inside a word reach the same target, and so does any
-# letter case on a case-insensitive filesystem.
-unquoted_text="$(tr -d "\"'\\\\" <<< "$shell_command")"
+# letter case on a case-insensitive filesystem. A quoted or escaped * ? [ is
+# not a glob to the shell, so it becomes a placeholder deny_globbed_paths skips.
+unquoted_text="$(awk -v literal_glob='\001' -v single_quote="'" '
+  {
+    line = ""
+    for (i = 1; i <= length($0); i++) {
+      char = substr($0, i, 1)
+      if (escaped) {
+        escaped = 0
+        line = line (index("*?[", char) ? literal_glob : char)
+      } else if (char == "\\") {
+        escaped = 1
+      } else if (char == quote) {
+        quote = ""
+      } else if (char == "\"" || char == single_quote) {
+        if (quote == "") quote = char
+      } else {
+        line = line ((quote != "" && index("*?[", char)) ? literal_glob : char)
+      }
+    }
+    print line
+  }
+' <<< "$shell_command")"
 
 named_command="$(grep -Eio -m 1 "${name_start}(${denied_commands})${name_end}" <<< "$unquoted_text" \
   | grep -Eio "$denied_commands" | head -n 1)"
@@ -107,14 +140,33 @@ named_command="$(grep -Eio -m 1 "${name_start}(${denied_commands})${name_end}" <
 
 deny_named_path "$unquoted_text"
 
+# Keep in step with the programs the case below judges.
+directory_readers='grep|egrep|fgrep|rg|ag|ack|cp|rsync|scp|tar|zip'
 while IFS= read -r segment; do
   read -ra words <<< "$segment"
+  # Skip what stands before the program: variable assignments, wrappers such
+  # as sudo or xargs, and the options given to a wrapper.
+  after_wrapper=false
   while [ ${#words[@]} -gt 0 ]; do
-    case "${words[0]}" in
-      *=*|sudo|env|command|exec|nohup|time|--) words=("${words[@]:1}") ;;
-      *) break ;;
-    esac
+    if [[ "${words[0]}" == *=* || "${words[0]}" == -- ]]; then
+      :
+    elif [[ "${words[0]##*/}" =~ ^($command_wrappers)$ ]]; then
+      after_wrapper=true
+    elif [ "$after_wrapper" = false ] || [[ "${words[0]}" != -* ]]; then
+      break
+    fi
+    words=("${words[@]:1}")
   done
+  # A wrapper option may take a value (xargs -n 1, sudo -u root), which would
+  # otherwise be mistaken for the program.
+  if [ "$after_wrapper" = true ]; then
+    for ((word_index = 0; word_index < ${#words[@]}; word_index++)); do
+      if [[ "${words[word_index]##*/}" =~ ^($directory_readers)$ ]]; then
+        words=("${words[@]:word_index}")
+        break
+      fi
+    done
+  fi
   [ ${#words[@]} -gt 0 ] || continue
 
   program="$(tr '[:upper:]' '[:lower:]' <<< "${words[0]##*/}")"
@@ -125,6 +177,8 @@ while IFS= read -r segment; do
     [ -d "$target" ] && working_dir="$target"
     continue
   fi
+
+  deny_globbed_paths "${words[@]:1}"
 
   include_hidden=true
   skip_gitignored=false

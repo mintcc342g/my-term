@@ -36,7 +36,7 @@ fi
 
 # ── Load / Save config ──────────────────────────────────────────
 load_config() {
-  theme=$(jq -r '.theme // "mygo"' < "$CONFIG" 2>/dev/null)
+  theme=$(jq -r '.theme // "aemeath"' < "$CONFIG" 2>/dev/null)
   # `//` would treat an explicit false as missing and turn the section back on.
   sec_workspace=$(jq -r '.sections.workspace.enabled != false' < "$CONFIG" 2>/dev/null)
   sec_claude=$(jq -r '.sections.claude.enabled != false' < "$CONFIG" 2>/dev/null)

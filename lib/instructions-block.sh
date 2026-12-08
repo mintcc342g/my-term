@@ -23,7 +23,8 @@
 #     (if neither exists, leave the block untouched).
 #
 # Requires: $SCRIPT_DIR (set by install.sh) + log_step (from install.sh), and
-# markers_state / warn_broken_markers / replace_file_contents from file-edit.sh.
+# markers_state / warn_broken_markers / replace_file_contents / remove_block
+# from file-edit.sh.
 
 # Prints the names of the OPTIONAL blocks whose BEGIN marker is in DST_FILE.
 _md_optional_names() {
@@ -62,7 +63,7 @@ md_refresh_optional_blocks() {
       continue
     fi
 
-    tmp="$dst.tmp.$$"
+    tmp=$(mktemp) || return 1
     if awk -v src="$src" -v begin="$begin" -v end="$end" '
       function emit_src(   line) {
         print begin
@@ -78,7 +79,6 @@ md_refresh_optional_blocks() {
     else
       rm -f "$tmp"
     fi
-    chmod 600 "$dst"
   done <<< "$names"
 }
 
@@ -91,28 +91,12 @@ md_remove_optional_blocks() {
   local dst="$1"
   [ -f "$dst" ] || return 0
 
-  local names name begin end tmp
+  local names name
   names=$(_md_optional_names "$dst")
   [ -n "$names" ] || return 0
 
   while IFS= read -r name; do
     [ -n "$name" ] || continue
-    begin="<!-- MYTERM:OPTIONAL:${name}:BEGIN -->"
-    end="<!-- MYTERM:OPTIONAL:${name}:END -->"
-    if [ "$(markers_state "$dst" "$begin" "$end")" != "paired" ]; then
-      warn_broken_markers "$dst" "$begin"
-      continue
-    fi
-    tmp="$dst.tmp.$$"
-    if awk -v begin="$begin" -v end="$end" '
-      $0 == begin { in_block = 1; next }
-      $0 == end   { in_block = 0; next }
-      !in_block   { print }
-    ' "$dst" > "$tmp"; then
-      replace_file_contents "$tmp" "$dst"
-    else
-      rm -f "$tmp"
-    fi
+    remove_block "$dst" "<!-- MYTERM:OPTIONAL:${name}:BEGIN -->" "<!-- MYTERM:OPTIONAL:${name}:END -->"
   done <<< "$names"
-  chmod 600 "$dst"
 }

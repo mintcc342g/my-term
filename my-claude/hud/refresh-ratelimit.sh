@@ -68,7 +68,7 @@ if [ -z "$ACCESS_TOKEN" ]; then
 fi
 
 # Reject tokens with dangerous characters to prevent curl config injection
-case "$ACCESS_TOKEN" in *$'\n'*|*$'\r'*|*'"'*|*'\\'*) exit 1;; esac
+case "$ACCESS_TOKEN" in *$'\n'*|*$'\r'*|*'"'*|*\\*) exit 1;; esac
 
 RL_RESP=$(curl -s --max-time 5 \
   -K <(printf 'header = "Authorization: Bearer %s"\n' "$ACCESS_TOKEN") \

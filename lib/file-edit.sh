@@ -59,3 +59,49 @@ replace_file_contents() {
   rm -f "$tmp"
   return "$status"
 }
+
+# without_block FILE BEGIN END
+# Prints FILE without the BEGIN line, the END line and everything between them.
+without_block() {
+  awk -v begin="$2" -v end="$3" '
+    $0 == begin { in_block = 1; next }
+    $0 == end   { in_block = 0; next }
+    !in_block   { print }
+  ' "$1"
+}
+
+# remove_block FILE BEGIN END
+# Removes the BEGIN/END pair and everything between them. A missing FILE or
+# block is not an error; unpaired markers are reported and FILE is left alone.
+remove_block() {
+  [ -f "$1" ] || return 0
+  case "$(markers_state "$1" "$2" "$3")" in
+    paired) ;;
+    absent) return 0 ;;
+    *) warn_broken_markers "$1" "$2"; return 0 ;;
+  esac
+
+  local tmp
+  tmp=$(mktemp) || return 1
+  if without_block "$1" "$2" "$3" > "$tmp"; then
+    replace_file_contents "$tmp" "$1"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+# json_edit FILE JQ_ARGS...
+# Rewrites FILE with what `jq JQ_ARGS FILE` prints. When jq fails FILE is left
+# alone and 1 is returned, so the caller decides what to report.
+json_edit() {
+  local file="$1" tmp
+  shift
+  tmp=$(mktemp) || return 1
+  if jq "$@" "$file" > "$tmp"; then
+    replace_file_contents "$tmp" "$file"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}

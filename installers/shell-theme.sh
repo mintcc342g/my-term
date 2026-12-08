@@ -12,7 +12,6 @@ install_shell_theme() {
 
   local ZSHRC="${ZDOTDIR:-$HOME}/.zshrc"
 
-  # Clone to temp dir, extract theme, cleanup
   local tmp_dir
   tmp_dir=$(mktemp -d)
   log_step "clone newro theme (pinned commit)…"
@@ -27,20 +26,23 @@ install_shell_theme() {
     return 1
   fi
 
-  # Install to oh-my-zsh
   cp "$tmp_dir/newrovp/newro_vcs.zsh-theme" "${HOME}/.oh-my-zsh/themes/newro_vcs.zsh-theme"
 
   rm -rf "$tmp_dir"
 
-  if grep -q 'robbyrussell' "$ZSHRC" 2>/dev/null; then
+  # Only the oh-my-zsh default is switched; a theme the user chose is kept.
+  local default_theme='^ZSH_THEME="robbyrussell"'
+  if grep -q "$default_theme" "$ZSHRC" 2>/dev/null; then
     local zshrc_tmp
     zshrc_tmp=$(mktemp)
-    if sed 's/robbyrussell/newro_vcs/g' "$ZSHRC" > "$zshrc_tmp"; then
+    if sed "s/$default_theme/ZSH_THEME=\"newro_vcs\"/" "$ZSHRC" > "$zshrc_tmp"; then
       replace_file_contents "$zshrc_tmp" "$ZSHRC"
+      log_done "newro theme installed."
     else
       rm -f "$zshrc_tmp"
+      log_fail "newro theme copied, but ZSH_THEME could not be changed in $ZSHRC"
     fi
+  else
+    log_done "newro theme copied. ZSH_THEME is not the oh-my-zsh default, so it was left as is; set ZSH_THEME=\"newro_vcs\" to use it."
   fi
-
-  log_done "newro theme installed."
 }

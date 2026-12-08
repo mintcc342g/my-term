@@ -77,7 +77,7 @@ lang_delete_plan() {
   s+="     SSH key files ~/.ssh/id_* ${UI_DIM}(only the config block is removed)${UI_RESET}\n"
   s+="     permissions.deny security rules in settings.json\n"
   s+="     Codex global permission profile and command rules\n"
-  s+="     brew packages, oh-my-zsh, asdf/pyenv, CLI, IDE, Obsidian\n"
+  s+="     brew packages, oh-my-zsh, asdf/pyenv, CLI, IDE, Obsidian ${UI_DIM}(and the brew/asdf/pyenv PATH blocks they need)${UI_RESET}\n"
   printf '%s' "$s"
 }
 

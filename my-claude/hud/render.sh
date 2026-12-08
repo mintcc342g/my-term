@@ -257,7 +257,8 @@ metric_row() {
   local pct_str sc
   pct_str=$(printf "%3d%%" "$pct")
   sc=$(sev_color "$pct")
-  local content=" ${LB}${bold}${label}${rst}${BG} $(bar "$pct" "$BW")${rst}${BG}  ${sc}${pct_str}${rst}${BG}"
+  local content
+  content=" ${LB}${bold}${label}${rst}${BG} $(bar "$pct" "$BW")${rst}${BG}  ${sc}${pct_str}${rst}${BG}"
   _metric_finish "$content" "$(_metric_vw "$label" "$pct_str")" "$reset" "$sess" "$reset_color" "$sep_color"
 }
 
@@ -324,7 +325,8 @@ render_workspace() {
   local git_ahead="${4:-0}" git_behind="${5:-0}"
   local up_vw
   up_vw=$(_ws_upstream_vw "$git_upstream_state" "$git_ahead" "$git_behind")
-  local ws_vw=$(_ws_vw "$cwd" "$git_branch" "$up_vw")
+  local ws_vw
+  ws_vw=$(_ws_vw "$cwd" "$git_branch" "$up_vw")
 
   # If too wide, truncate branch first (to 7+…)
   measure_text "$git_branch"
@@ -384,7 +386,7 @@ render_workspace() {
 # Effort segment for the model row: "  │ <ICON_EFFORT> effort" (sp2 sep sp + icon sp effort).
 # Sets globals _effort_seg (rendered string) and _effort_vw (visual width, 0 if empty).
 # Not a subshell/command-sub so the width assignment reaches the caller.
-_effort_seg() {
+_build_effort_seg() {
   local effort="$1" sep_color="${2:-}"
   _effort_seg=""
   _effort_vw=0
@@ -397,7 +399,7 @@ _effort_seg() {
 render_claude() {
   local model="$1" sess="$2" cache="$3" rl_5h="$4" rl_5h_reset="$5" rl_wk="$6" rl_wk_reset="$7" ctx="$8" effort="${9:-}"
   local cache_str="${cache}%"
-  _effort_seg "$effort" "${C_SEP_CL_EFFORT:-}"
+  _build_effort_seg "$effort" "${C_SEP_CL_EFFORT:-}"
 
   # Row layout: "MDL <model> [effort]  │ CACHE <cache>"  (session moved to CTX row)
   # Everything except <model> is fixed; truncate model when the row overflows.
@@ -420,8 +422,9 @@ render_claude() {
 
 render_codex() {
   local model="$1" reset="$2" left="$3" effort="${4:-}"
-  _effort_seg "$effort"
-  local cx_content="${LB}${bold}${LBL_MDL} ${rst}${BG}${HI2}${model}${rst}${BG}${_effort_seg}  ${C_SEP:-$FD}│${rst}${BG} $(hud_icon "$ICON_RESET" "$C_ICON_RESET") ${HI2}${reset}${rst}${BG}"
+  _build_effort_seg "$effort"
+  local cx_content
+  cx_content="${LB}${bold}${LBL_MDL} ${rst}${BG}${HI2}${model}${rst}${BG}${_effort_seg}  ${C_SEP:-$FD}│${rst}${BG} $(hud_icon "$ICON_RESET" "$C_ICON_RESET") ${HI2}${reset}${rst}${BG}"
   # "MDL sp model [effort] sp(2) sep sp icon sp reset"
   local cx_vw=$(( ${#LBL_MDL} + 1 + ${#model} + _effort_vw + 2 + 1 + 1 + 2 + ${#reset} ))
   sep_line "codex"

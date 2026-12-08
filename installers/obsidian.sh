@@ -20,23 +20,7 @@ install_obsidian() {
   }
   log_done "Obsidian installed."
 
-  # Prompts are embedded in `read -p` so readline knows their length and can't
-  # backspace-erase past them (see _prompt_line).
-  # macOS Bash 3.2 does not support read -i, so the prefix appears in the instructions.
-  # By default, Readline completes the common prefix on the first Tab and lists matches on the second.
-  # show-all-if-ambiguous displays matches immediately.
-  # completion-ignore-case matches paths such as ~/documents and ~/Documents.
-  # Enable Emacs mode before binding keys because noninteractive shells start with Readline disabled.
-  # Use || true so a failed binding is harmless under set -euo pipefail.
-  # menu-complete cycles through matches inline with Tab.
-  # Shift+Tab (\e[Z) cycles backward.
-  # Keep completion case-insensitive for common directory name variations.
-  # Keep hidden names out of the cycle unless the user types a leading dot.
-  set -o emacs 2>/dev/null || true
-  bind '"\t": menu-complete' 2>/dev/null || true
-  bind '"\e[Z": menu-complete-backward' 2>/dev/null || true
-  bind 'set completion-ignore-case on' 2>/dev/null || true
-  bind 'set match-hidden-files off' 2>/dev/null || true
+  ui_enable_path_completion
 
   # 2. Register, edit or remove vaults. Nothing is saved until the user confirms.
   local vaults action
@@ -88,14 +72,27 @@ install_obsidian() {
 
 # Read one line from the terminal into the variable named by $2, expanding a
 # leading ~ and stripping the trailing slash for Unix convention consistency.
-# \001\002 mark non-printing escape sequences (color codes) so readline
-# accounts for visible width correctly.
+# The prompt goes through `read -p` so Readline knows its length and cannot
+# backspace past it; \001\002 mark the color codes as non-printing so the
+# visible width is counted correctly.
 _prompt_line() {
   local prompt=$'\001\033[33;1m\002'" $1"$'\001\033[0m\002' answer
   ui_show_cursor
   read -e -r -p "$prompt" answer < /dev/tty
   answer="${answer/#\~/$HOME}"
   printf -v "$2" '%s' "${answer%/}"
+}
+
+# _prompt_line for a directory. The hooks that read the saved path run from
+# whatever directory the agent is in, so a relative answer is anchored to the
+# directory the installer was started from.
+_prompt_directory() {
+  local directory
+  _prompt_line "$1" directory
+  if [ -n "$directory" ] && [[ "$directory" != /* ]]; then
+    directory="$PWD/${directory#./}"
+  fi
+  printf -v "$2" '%s' "$directory"
 }
 
 # Vault entries are tab-separated lines: name, vault path, project root.
@@ -279,7 +276,7 @@ _prompt_wiki_entry() {
 
   ui_clear_screen
   lang_obs_wikipath_help "$storage"
-  _prompt_line "$L_OBS_WIKIPATH_LABEL" wiki_path
+  _prompt_directory "$L_OBS_WIKIPATH_LABEL" wiki_path
   [ -n "$wiki_path" ] || return 0
   if [ ! -d "$wiki_path" ]; then
     mkdir -p "$wiki_path" || { log_fail "Failed to create $wiki_path"; return 1; }
@@ -287,7 +284,7 @@ _prompt_wiki_entry() {
 
   ui_clear_screen
   lang_obs_root_help "$name"
-  _prompt_line "$L_OBS_ROOT_LABEL" root
+  _prompt_directory "$L_OBS_ROOT_LABEL" root
 
   printf -v "$2" '%s' "$(_set_wiki_entry "$entries" "$name" "$wiki_path" "$root")"
 }
@@ -464,23 +461,15 @@ _setup_wiki_hook() {
     return 0
   fi
 
-  local _old_umask
-  _old_umask=$(umask)
-  umask 077
-  local hook_tmp
-  hook_tmp=$(mktemp)
-  if jq '.hooks.UserPromptSubmit //= [] | .hooks.UserPromptSubmit += [{
+  if json_edit "$SETTINGS" '.hooks.UserPromptSubmit //= [] | .hooks.UserPromptSubmit += [{
     "matcher": "@wk",
     "hooks": [{
       "type": "command",
       "command": "bash $HOME/.claude/my-wiki/wk-trigger.sh"
     }]
-  }]' "$SETTINGS" > "$hook_tmp"; then
-    mv "$hook_tmp" "$SETTINGS"
+  }]'; then
     log_done "@wk hook registered in settings.json."
   else
-    rm -f "$hook_tmp"
     log_fail "Failed to register @wk hook (jq error)"
   fi
-  umask "$_old_umask"
 }

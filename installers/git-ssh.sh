@@ -12,13 +12,19 @@ install_git_ssh() {
     return 1
   fi
 
-  local SSH_DIR="$HOME/.ssh"
-  local SSH_CONFIG="$SSH_DIR/config"
-  local _old_umask
+  local _old_umask status=0
   _old_umask=$(umask)
   umask 077
-  mkdir -p "$SSH_DIR"
-  chmod 700 "$SSH_DIR"
+  _git_ssh_setup || status=$?
+  umask "$_old_umask"
+  return "$status"
+}
+
+_git_ssh_setup() {
+  local SSH_DIR="$HOME/.ssh"
+  local SSH_CONFIG="$SSH_DIR/config"
+  mkdir -p "$SSH_DIR" || return 1
+  chmod 700 "$SSH_DIR" || return 1
 
   # Explain directory-based key selection before creating any keys.
   # Changing the convention later may require reorganizing repositories and cleaning up
@@ -29,26 +35,22 @@ install_git_ssh() {
   local proceed=""
   UI_MENU_NOTE="$intro" ui_menu "$L_GITSSH_INTRO_TITLE" proceed "$L_YES" "$L_NO"
   if [ "$proceed" != "0" ]; then
-    umask "$_old_umask"
     ui_log_skipped "Git SSH"
     return 0
   fi
 
   local created=false
-  local registered_hosts=" "
+  local registered_hosts=" " registered_host
   while true; do
     # 1: fatal error, 2: stop, 3: retry.
     local rc=0
-    _git_ssh_create_one "$SSH_CONFIG" || rc=$?
-    if [ "$rc" -eq 1 ]; then
-      umask "$_old_umask"
-      return 1
-    fi
+    registered_host=""
+    _git_ssh_create_one "$SSH_CONFIG" "$registered_hosts" registered_host || rc=$?
+    [ "$rc" -ne 1 ] || return 1
     # An empty nickname ends setup. With no keys added in this run, show a skip
     # message instead of a completion message.
     if [ "$rc" -eq 2 ]; then
       if [ "$created" = "false" ]; then
-        umask "$_old_umask"
         ui_log_skipped "Git SSH"
         return 0
       fi
@@ -56,19 +58,21 @@ install_git_ssh() {
     fi
     [ "$rc" -eq 3 ] && continue
     created=true
+    registered_hosts+="$registered_host "
 
     local more=""
     ui_menu "$L_GITSSH_ANOTHER_TITLE" more "$L_YES" "$L_NO_DONE"
     [ "$more" != "0" ] && break
   done
 
-  umask "$_old_umask"
   log_done "Git SSH setup complete."
 }
 
 # Prompt for a host and register one key for that host.
+# $2: space-delimited hosts that already got their default key in this run.
+# $3: name of the variable that receives the host once its key is registered.
 _git_ssh_create_one() {
-  local SSH_CONFIG="$1"
+  local SSH_CONFIG="$1" registered_hosts="$2" registered_host_var="$3"
   local host
 
   ui_clear_screen
@@ -179,7 +183,24 @@ _git_ssh_create_one() {
     printf ' %s%s%s\n' "$UI_RED_BOLD" "$L_GITSSH_EMPTY_EMAIL" "$UI_RESET" > /dev/tty
   done
 
-  # Generate the key. ssh-keygen prompts for its passphrase.
+  # The directory is settled before the key exists: a retry after a failure
+  # here would otherwise be refused because the key file is already there.
+  local dir_path=""
+  if [ "$has_default" = "true" ]; then
+    dir_path=$(_git_ssh_prompt_directory "$nickname") || { log_fail "Directory prompt failed."; sleep 1; return 3; }
+    if [ ! -d "$dir_path" ]; then
+      if ! mkdir -p "$dir_path"; then
+        log_fail "Failed to create $dir_path"
+        sleep 1
+        return 3
+      fi
+      log_done "Created directory: $dir_path"
+    else
+      log_step "Using existing directory: $dir_path"
+    fi
+  fi
+
+  # ssh-keygen prompts for its passphrase.
   echo > /dev/tty
   log_step "Generating ed25519 key at ${key_path}…"
   if ! ssh-keygen -t ed25519 -f "$key_path" -C "$email" < /dev/tty; then
@@ -193,23 +214,11 @@ _git_ssh_create_one() {
     _git_ssh_register_default "$SSH_CONFIG" "$key_path" "$host" || return 1
     log_done "Registered as default key in $SSH_CONFIG"
   else
-    local dir_path
-    dir_path=$(_git_ssh_prompt_directory "$nickname") || { log_fail "Directory prompt failed."; sleep 1; return 3; }
-    if [ ! -d "$dir_path" ]; then
-      if ! mkdir -p "$dir_path"; then
-        log_fail "Failed to create $dir_path"
-        sleep 1
-        return 3
-      fi
-      log_done "Created directory: $dir_path"
-    else
-      log_step "Using existing directory: $dir_path"
-    fi
     _git_ssh_register_match "$SSH_CONFIG" "$key_path" "$dir_path" "$host" || return 1
     log_done "Registered $key_path for $dir_path"
   fi
   chmod 600 "$SSH_CONFIG" || return 1
-  registered_hosts+="$host "
+  printf -v "$registered_host_var" '%s' "$host"
 
   # Copy the public key and show GitHub registration instructions.
   local pub_key="${key_path}.pub"
@@ -256,11 +265,7 @@ _git_ssh_prompt_directory() {
   ui_clear_screen
   lang_gitssh_dir_help "$nickname"
 
-  set -o emacs 2>/dev/null || true
-  bind '"\t": menu-complete' 2>/dev/null || true
-  bind '"\e[Z": menu-complete-backward' 2>/dev/null || true
-  bind 'set completion-ignore-case on' 2>/dev/null || true
-  bind 'set match-hidden-files off' 2>/dev/null || true
+  ui_enable_path_completion
   local prompt=$'\001\033[33;1m\002'" ${L_GITSSH_DIR_LABEL}"$'\001\033[0m\002'
 
   local dir_path
@@ -287,7 +292,12 @@ _git_ssh_find_default_key() {
     /^#-- my-term:git-ssh: start$/ { in_managed=1; in_host=0; next }
     /^#-- my-term:git-ssh: end$/   { in_managed=0; in_host=0; next }
     (in_managed+0) != managed { next }
-    tolower($1) == "host" { in_host=(NF == 2 && tolower($2) == host); next }
+    tolower($1) == "host" {
+      # A Host line may list several patterns.
+      in_host=0
+      for (i = 2; i <= NF; i++) if (tolower($i) == host) in_host=1
+      next
+    }
     tolower($1) == "match" { in_host=0; next }
     in_host && tolower($1) == "identityfile" { print $2; exit }
   ' "$file"
@@ -332,11 +342,7 @@ _git_ssh_ensure_block_at_top() {
   local tmp tmp2
   tmp=$(mktemp)
   tmp2=$(mktemp)
-  awk -v begin="$begin" -v end="$end" '
-    $0 == begin { in_block=1; next }
-    $0 == end   { in_block=0; next }
-    !in_block { print }
-  ' "$file" > "$tmp"
+  without_block "$file" "$begin" "$end" > "$tmp" || { rm -f "$tmp" "$tmp2"; return 1; }
   {
     printf '%s\n' "$begin"
     [ -n "$block_content" ] && printf '%s\n' "$block_content"

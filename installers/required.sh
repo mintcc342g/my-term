@@ -41,7 +41,13 @@ install_required() {
   log_start "install Homebrew…"
   if ! command -v brew &>/dev/null; then
     log_step "Homebrew not found. Installing…"
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    local brew_installer
+    if ! brew_installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" ||
+       [ -z "$brew_installer" ]; then
+      log_fail "Could not download the Homebrew installer."
+      exit 1
+    fi
+    /bin/bash -c "$brew_installer"
   else
     log_step "Homebrew found."
   fi

@@ -12,6 +12,11 @@ log_step()  { echo "${YELLOW_BOLD}⚙${RESET} $*"; }
 log_fail()  { echo "${RED_BOLD}✖${RESET} $*"; }
 log_done()  { echo "${GREEN_BOLD}✔${RESET} $*"; }
 
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "${RED_BOLD}NOT SUPPORT OS${RESET}"
+    exit 1
+fi
+
 # ── Source shared UI + installers ───────────────────────────────
 source "$SCRIPT_DIR/lib/ui.sh"
 source "$SCRIPT_DIR/lib/file-edit.sh"
@@ -36,12 +41,6 @@ trap 'printf "\033[?25h" 2>/dev/null; stty sane 2>/dev/null' EXIT
 # Without an explicit exit a trapped signal only runs the handler and the script carries on.
 trap 'exit 130' INT
 trap 'exit 143' TERM
-
-# ── OS check ────────────────────────────────────────────────────
-if [ "$(uname -s)" = "Linux" ]; then
-    echo "${RED_BOLD}NOT SUPPORT OS${RESET}"
-    exit 1
-fi
 
 # ── Language selection ──────────────────────────────────────────
 # ui.sh already loaded the default (en); let the user switch up front so all
@@ -106,9 +105,12 @@ while true; do
         "$L_UPDATE_BACK" "$L_UPDATE_PROCEED"
       [ "$update_choice" = 1 ] || continue
       last_action="update"
-      _deploy_lazyvim_config update
+      # The first two report their own failure and must not skip what follows.
+      # update_ai_tools runs last and unguarded: `|| true` would switch off
+      # `set -e` inside it, and it relies on that to stop at a failed copy.
+      _deploy_lazyvim_config update || true
+      update_convenience_configs || true
       update_ai_tools
-      update_convenience_configs
       break ;;
     delete)       delete_ai_tools ; last_action="${DELETE_LAST_ACTION:-delete}" ; break ;;
     hud-config)

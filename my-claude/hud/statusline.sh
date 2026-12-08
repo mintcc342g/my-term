@@ -181,12 +181,12 @@ iso_to_epoch() {
   local iso="$1" clean
   [ -z "$iso" ] && return
   clean=$(printf '%s' "$iso" | sed -E 's/T/ /; s/\.[0-9]+//')
-  if printf '%s' "$clean" | grep -q 'Z$'; then
+  if [[ "$clean" == *Z ]]; then
     clean="${clean%Z} +0000"
   else
     clean=$(printf '%s' "$clean" | sed -E 's/([+-][0-9]{2}):([0-9]{2})$/ \1\2/')
   fi
-  printf '%s' "$clean" | grep -Eq ' [+-][0-9]{4}$' || clean="${clean} +0000"
+  [[ "$clean" =~ \ [+-][0-9]{4}$ ]] || clean="${clean} +0000"
   date -j -f "%Y-%m-%d %H:%M:%S %z" "$clean" +%s 2>/dev/null
 }
 
@@ -307,10 +307,11 @@ codex_left_pct=""
 # Read codex model + reasoning effort from config.toml
 codex_model="Unknown"
 codex_effort=""
-if [ -f "$HOME/.codex/config.toml" ]; then
-  _cm=$(grep '^model ' "$HOME/.codex/config.toml" 2>/dev/null | head -1 | sed 's/.*= *"//; s/".*//')
+codex_config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+if [ -f "$codex_config" ]; then
+  _cm=$(grep '^model ' "$codex_config" 2>/dev/null | head -1 | sed 's/.*= *"//; s/".*//')
   [ -n "$_cm" ] && codex_model="$_cm"
-  _ce=$(grep '^model_reasoning_effort' "$HOME/.codex/config.toml" 2>/dev/null | head -1 | sed 's/.*= *"//; s/".*//')
+  _ce=$(grep '^model_reasoning_effort' "$codex_config" 2>/dev/null | head -1 | sed 's/.*= *"//; s/".*//')
   [ -n "$_ce" ] && codex_effort="$_ce"
   unset _cm _ce
 fi
@@ -378,9 +379,10 @@ fi
 
 # ── Load config (single jq call) ───────────────────────────────
 CONFIG="$SCRIPT_DIR/config.json"
+DEFAULT_THEME="aemeath"
 IFS=$'\t' read -r theme CONFIG_OW BW sec_workspace sec_claude sec_codex hud_layout hud_display < <(
-  jq -r '[
-    (.theme // "mygo"),
+  jq -r --arg default_theme "$DEFAULT_THEME" '[
+    (.theme // $default_theme),
     (.outer_width // 60),
     (.bar_width // 14),
     (.sections.workspace.enabled != false),
@@ -390,7 +392,7 @@ IFS=$'\t' read -r theme CONFIG_OW BW sec_workspace sec_claude sec_codex hud_layo
     (.mode // "auto")
   ] | @tsv' < "$CONFIG" 2>/dev/null
 )
-[ -z "$theme" ] && theme="mygo"
+[ -z "$theme" ] && theme="$DEFAULT_THEME"
 [ "${hud_layout:-}" = "panels" ] || hud_layout="classic"
 [ "${hud_display:-}" = "compact" ] || hud_display="auto"
 [[ "$CONFIG_OW" =~ ^[0-9]+$ ]] || CONFIG_OW=60
@@ -465,12 +467,6 @@ fi
 IW=$(( OW - 2 ))
 
 # ── Load theme + render engine ──────────────────────────────────
-# Verify source files: reject symlinks
-for _sf in "$SCRIPT_DIR/render.sh" "$SCRIPT_DIR/render-compact.sh" "$SCRIPT_DIR/render-panels.sh"; do
-  if [[ -L "$_sf" ]]; then
-    exit 1
-  fi
-done
 source "$SCRIPT_DIR/render.sh"
 source "$SCRIPT_DIR/render-compact.sh"
 
@@ -493,17 +489,10 @@ if [ "$hud_layout" = "classic" ]; then
 fi
 
 # Validate theme name (prevent path traversal)
-if [[ ! "$theme" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-  theme="aemeath"
+if [[ ! "$theme" =~ ^[a-zA-Z0-9_-]+$ ]] || [ ! -f "$SCRIPT_DIR/themes/${theme}.sh" ]; then
+  theme="$DEFAULT_THEME"
 fi
 theme_file="$SCRIPT_DIR/themes/${theme}.sh"
-if [ ! -f "$theme_file" ]; then
-  theme="aemeath"
-  theme_file="$SCRIPT_DIR/themes/aemeath.sh"
-fi
-if [[ -L "$theme_file" ]]; then
-  exit 1
-fi
 source "$theme_file"
 source "$SCRIPT_DIR/render-panels.sh"
 

@@ -48,7 +48,7 @@ install_convenience() {
     "$L_CONVENIENCE_DEVOPS" "$L_CONVENIENCE_MANAGERS" "$L_CONVENIENCE_EDITORS"
   )
   # category index | installer type | package name or editor label
-  # Optional cask fields: bundled config flag | menu label
+  # Optional cask fields: function that installs the bundled config | menu label
   local -a tools=(
     '0|formula|ripgrep' '0|formula|fd' '0|formula|bat'
     '0|formula|television' '0|formula|tree' '0|formula|tmux' '0|formula|telnet'
@@ -60,7 +60,7 @@ install_convenience() {
     '1|cask|stats'
     '1|cask|fork'
     '1|cask|notion'
-    '1|cask|ghostty|config'
+    '1|cask|ghostty|_sync_ghostty_config'
     '2|formula|awscli' '2|formula|helm' '2|formula|argocd'
     '2|formula|istioctl' '2|formula|k9s'
     '3|formula|oven-sh/bun/bun'
@@ -68,9 +68,9 @@ install_convenience() {
     '4|editor|Antigravity' '4|editor|LazyVim'
   )
   local -a UI_CHECKLIST_LABELS=() UI_CHECKLIST_GROUPS=() UI_CHECKLIST_SELECTED=()
-  local tool group kind choice="" index package config label
+  local tool group kind choice="" index package install_config label
   for tool in "${tools[@]}"; do
-    IFS='|' read -r group kind package config label <<< "$tool"
+    IFS='|' read -r group kind package install_config label <<< "$tool"
     UI_CHECKLIST_GROUPS+=("$group")
     UI_CHECKLIST_LABELS+=("${label:-$package}")
   done
@@ -90,7 +90,7 @@ install_convenience() {
   local television_selected=0
   for ((index=0; index<${#tools[@]}; index++)); do
     [ "${UI_CHECKLIST_SELECTED[$index]}" -eq 1 ] || continue
-    IFS='|' read -r group kind package config label <<< "${tools[$index]}"
+    IFS='|' read -r group kind package install_config label <<< "${tools[$index]}"
     case "$kind" in
       formula) formulae+=("$package") ;;
       cask) casks+=("$index") ;;
@@ -98,19 +98,26 @@ install_convenience() {
     esac
     [ "$package" = television ] && television_selected=1
   done
+  local app_setup_incomplete=0
   if [ "${#formulae[@]}" -gt 0 ]; then
     log_start "brew install ${formulae[*]}…"
-    brew install "${formulae[@]}"
+    if ! brew install "${formulae[@]}"; then
+      log_fail "Some CLI tools could not be installed. See the brew output above."
+      app_setup_incomplete=1
+    fi
   fi
-  local app_setup_incomplete=0
   if [ "${#casks[@]}" -gt 0 ]; then
     for index in "${casks[@]}"; do
-      IFS='|' read -r group kind package config label <<< "${tools[$index]}"
+      IFS='|' read -r group kind package install_config label <<< "${tools[$index]}"
       log_start "brew install --cask ${package}…"
       # Adopt existing manually installed apps; skip brew-managed casks.
-      brew list --cask "$package" &>/dev/null || brew install --cask --adopt "$package"
-      [ -n "$config" ] || continue
-      if _sync_ghostty_config; then
+      if ! brew list --cask "$package" &>/dev/null && ! brew install --cask --adopt "$package"; then
+        log_fail "$package install failed"
+        app_setup_incomplete=1
+        continue
+      fi
+      [ -n "$install_config" ] || continue
+      if "$install_config"; then
         log_done "$package config installed. Restart the app if it is running."
       else
         log_fail "Could not install $package config. See app-configs and the README for manual setup."
@@ -125,7 +132,7 @@ install_convenience() {
   # completion system first — otherwise new shells print "command not found:
   # compdef" when compinit hasn't run yet (e.g. oh-my-zsh installed with
   # KEEP_ZSHRC doesn't wire it in). `-i` skips insecure dirs without prompting.
-  if [ "$television_selected" -eq 1 ]; then
+  if [ "$television_selected" -eq 1 ] && command -v tv >/dev/null; then
     local ZSHRC="${ZDOTDIR:-$HOME}/.zshrc"
     rc_upsert_block "$ZSHRC" "television" 'if (( ! $+functions[compdef] )); then
   autoload -Uz compinit && compinit -i

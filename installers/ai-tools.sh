@@ -23,13 +23,10 @@ _remove_legacy_codex_mcp() {
 
   local SETTINGS="$HOME/.claude/settings.json"
   [ -f "$SETTINGS" ] || return 0
-  [ -L "$SETTINGS" ] && return 0
   jq -e '.hooks.PostToolUse[]? | select(.matcher == "mcp__codex__codex")' \
     "$SETTINGS" >/dev/null 2>&1 || return 0
 
-  local tmp
-  tmp=$(mktemp)
-  if jq '
+  if json_edit "$SETTINGS" '
     .hooks.PostToolUse |= (
       map(if .matcher == "mcp__codex__codex"
           then .hooks |= map(select((.command // "") | test("my-hud/refresh-codex-usage\\.sh") | not))
@@ -37,12 +34,9 @@ _remove_legacy_codex_mcp() {
       | map(select((.hooks // []) | length > 0))
     )
     | if (.hooks.PostToolUse | length) == 0 then del(.hooks.PostToolUse) else . end
-  ' "$SETTINGS" > "$tmp"; then
-    mv "$tmp" "$SETTINGS"
-    chmod 600 "$SETTINGS"
+  '; then
     log_done "settings.json: legacy codex MCP usage hook removed."
   else
-    rm -f "$tmp"
     log_fail "settings.json jq failed — left unchanged."
   fi
 }
@@ -83,14 +77,14 @@ install_ai_tools() {
     fi
     if [ "${UI_CHECKLIST_SELECTED[2]}" -eq 1 ]; then
       log_step "brew install codex…"
-      brew install codex || {
+      if brew install codex; then
+        log_done "codex installed."
+        _setup_ai_alias Codex codex cdx
+        _sync_codex_files
+        _update_agent_wiki _sync_codex_wiki
+      else
         log_fail "codex install failed"
-        return 1
-      }
-      log_done "codex installed."
-      _setup_ai_alias Codex codex cdx
-      _sync_codex_files
-      _update_agent_wiki _sync_codex_wiki
+      fi
     fi
     if [ "$claude_configured" = true ]; then
       _remove_legacy_codex_mcp
@@ -105,15 +99,21 @@ install_ai_tools() {
     fi
     if [ "${UI_CHECKLIST_SELECTED[4]}" -eq 1 ]; then
       log_step "brew install opencode…"
-      brew install opencode
-      log_done "opencode installed."
+      if brew install opencode; then
+        log_done "opencode installed."
+      else
+        log_fail "opencode install failed"
+      fi
     fi
     if [ "${UI_CHECKLIST_SELECTED[5]}" -eq 1 ]; then
       log_step "brew install herdr…"
-      brew install herdr || { log_fail "herdr install failed"; return 1; }
-      log_done "herdr installed."
-      _sync_herdr_config || return 1
-      _setup_ai_alias Herdr herdr hd
+      if brew install herdr; then
+        log_done "herdr installed."
+        _sync_herdr_config || true
+        _setup_ai_alias Herdr herdr hd
+      else
+        log_fail "herdr install failed"
+      fi
     fi
     if [ "${UI_CHECKLIST_SELECTED[6]}" -eq 1 ]; then
       install_obsidian
@@ -133,12 +133,12 @@ _install_claude_code() {
   case "$method" in
     0)
       log_step "brew install claude-code (stable)…"
-      brew list --cask claude-code &>/dev/null || brew install --cask claude-code || { log_fail "claude-code install failed"; return 1; }
+      brew list --cask claude-code &>/dev/null || brew install --cask claude-code || { log_fail "claude-code install failed"; return 0; }
       log_done "claude-code ready (stable)."
       ;;
     1)
       log_step "brew install claude-code@latest…"
-      brew list --cask claude-code@latest &>/dev/null || brew install --cask claude-code@latest || { log_fail "claude-code@latest install failed"; return 1; }
+      brew list --cask claude-code@latest &>/dev/null || brew install --cask claude-code@latest || { log_fail "claude-code@latest install failed"; return 0; }
       log_done "claude-code ready (@latest)."
       ;;
     255)
@@ -223,28 +223,13 @@ _sync_claude_files() {
   chmod 700 "$HOME/.claude/memory"
 
   # Legacy master MYTERM block cleanup — one-shot migration after the master
-  # mechanism was removed. Idempotent (no-op when marker absent). Safe vs
-  # OPTIONAL markers because the awk regex is anchored to the exact line.
-  # Can be deleted once all users have run Update at least once.
+  # mechanism was removed. Can be deleted once all users have run Update at
+  # least once.
   local _claude_md="$HOME/.claude/CLAUDE.md"
-  local _legacy_state="absent"
-  [ -f "$_claude_md" ] \
-    && _legacy_state=$(markers_state "$_claude_md" '<!-- MYTERM:BEGIN -->' '<!-- MYTERM:END -->')
-  [ "$_legacy_state" = "broken" ] && warn_broken_markers "$_claude_md" '<!-- MYTERM:BEGIN -->'
-  if [ "$_legacy_state" = "paired" ]; then
-    local _cleanup_tmp
-    _cleanup_tmp=$(mktemp)
-    if awk '
-      /^<!-- MYTERM:BEGIN -->$/ { in_block = 1; next }
-      /^<!-- MYTERM:END -->$/   { in_block = 0; next }
-      !in_block                 { print }
-    ' "$_claude_md" > "$_cleanup_tmp"; then
-      replace_file_contents "$_cleanup_tmp" "$_claude_md"
-      chmod 600 "$_claude_md"
-      log_done "legacy MYTERM block removed from $_claude_md"
-    else
-      rm -f "$_cleanup_tmp"
-    fi
+  local _legacy_begin='<!-- MYTERM:BEGIN -->' _legacy_end='<!-- MYTERM:END -->'
+  if [ "$(markers_state "$_claude_md" "$_legacy_begin" "$_legacy_end")" = "paired" ]; then
+    remove_block "$_claude_md" "$_legacy_begin" "$_legacy_end"
+    log_done "legacy MYTERM block removed from $_claude_md"
   fi
 
   # CLAUDE.md managed blocks: refresh existing ones from repo source, then
@@ -253,7 +238,6 @@ _sync_claude_files() {
   # on install + Update.
   _sync_agent_instructions "$_claude_md"
 
-  # hooks
   mkdir -p "$HOME/.claude/my-hooks"
   chmod 700 "$HOME/.claude/my-hooks"
   cp -f "$SCRIPT_DIR/my-claude/hooks/"* "$HOME/.claude/my-hooks/"
@@ -276,47 +260,55 @@ _sync_claude_files() {
   chmod 600 "$HOME/.claude/my-collab/co-agents.json"
   chmod 600 "$HOME/.claude/my-collab/co-directive.md"
 
-  # settings.json
+  local settings_merged=true
+  _merge_claude_settings || settings_merged=false
+
+  umask "$_old_umask"
+  if [ "$settings_merged" = true ]; then
+    log_done "claude settings configured."
+  else
+    log_fail "claude files synced, but settings.json was not fully updated. See the details above."
+  fi
+}
+
+# Merge my-term's defaults into ~/.claude/settings.json, one top-level key at a
+# time. statusLine is left to the HUD installer. Returns 1 when any key could
+# not be merged; every failed step leaves the file as it was.
+_merge_claude_settings() {
   local SETTINGS="$HOME/.claude/settings.json"
-  mkdir -p "$HOME/.claude"
+  local proj_settings="$SCRIPT_DIR/my-claude/settings/settings.json"
+  local merged=0
+
   if [ ! -f "$SETTINGS" ]; then
     printf "%s\n" "{}" > "$SETTINGS"
   fi
   chmod 600 "$SETTINGS"
-
-  # Per-key merge: handle each top-level key with appropriate strategy
-  local proj_settings="$SCRIPT_DIR/my-claude/settings/settings.json"
-  local tmp
-  tmp="$(mktemp)"
-  cp "$SETTINGS" "$tmp"
+  if ! jq -e 'type == "object"' "$SETTINGS" >/dev/null 2>&1; then
+    log_fail "$SETTINGS is not a valid JSON object — left unchanged. Fix it and run Update."
+    return 1
+  fi
 
   # permissions.deny: replace the rules my-term rendered last time with the
   # current render, and keep every rule the user added themselves.
-  local deny_rules previous_rules perm_tmp
+  local deny_rules previous_rules
   local managed_deny="$HOME/.claude/my-hooks/managed-deny.json"
-  if deny_rules="$(perm_claude_deny)"; then
-    previous_rules="$(jq -ce 'arrays' "$managed_deny" 2>/dev/null)" || previous_rules='[]'
-    perm_tmp=$(mktemp)
-    if jq --argjson proj "$deny_rules" --argjson previous "$previous_rules" \
-      '.permissions.deny = (((.permissions.deny // []) - $previous) + $proj | unique)' \
-      "$tmp" > "$perm_tmp"; then
-      mv "$perm_tmp" "$tmp"
-    else
-      rm -f "$perm_tmp"
-      # Cleared so managed-deny.json below is not updated to rules that were never written.
-      deny_rules=""
-      log_fail "Could not merge the shared deny list — permissions.deny left unchanged."
-    fi
-  else
+  if ! deny_rules="$(perm_claude_deny)"; then
     log_fail "Could not render the shared deny list — permissions.deny left unchanged."
+    merged=1
+  else
+    previous_rules="$(jq -ce 'arrays' "$managed_deny" 2>/dev/null)" || previous_rules='[]'
+    if json_edit "$SETTINGS" --argjson proj "$deny_rules" --argjson previous "$previous_rules" \
+      '.permissions.deny = (((.permissions.deny // []) - $previous) + $proj | unique)'; then
+      printf '%s\n' "$deny_rules" > "$managed_deny"
+    else
+      log_fail "Could not merge the shared deny list — permissions.deny left unchanged."
+      merged=1
+    fi
   fi
 
-  # hooks: migrate legacy paths + add-only merge (never modify existing hooks)
   if jq -e '.hooks' "$proj_settings" >/dev/null 2>&1; then
-    # Step 1: Rewrite legacy my-hud/ paths that moved to my-hooks/ or my-collab/
-    local rw_tmp
-    rw_tmp=$(mktemp)
-    if jq '
+    # Legacy my-hud/ paths that moved to my-hooks/ or my-collab/.
+    json_edit "$SETTINGS" '
       def rewrite:
         if type == "string" then
           gsub("my-hud/init-env-bg\\.sh"; "my-hooks/init-env-bg.sh") |
@@ -326,34 +318,22 @@ _sync_claude_files() {
         elif type == "array" then map(rewrite)
         else . end;
       .hooks |= rewrite
-    ' "$tmp" > "$rw_tmp"; then
-      mv "$rw_tmp" "$tmp"
-    else
-      rm -f "$rw_tmp"
-    fi
+    ' || { log_fail "Could not rewrite legacy hook paths in settings.json."; merged=1; }
 
-    # Step 1b: The gofmt hook used to read a $TOOL_INPUT variable that Claude
-    # Code never sets; hook input arrives as JSON on stdin.
-    local gofmt_fix_tmp
-    gofmt_fix_tmp=$(mktemp)
-    if jq --arg cmd "$(_gofmt_hook_command)" '
+    # The gofmt hook used to read a $TOOL_INPUT variable that Claude Code never
+    # sets; hook input arrives as JSON on stdin.
+    json_edit "$SETTINGS" --arg cmd "$(_gofmt_hook_command)" '
       (.hooks.PostToolUse[]?.hooks[]?
         | select((.command // "") | test("^echo \"\\$TOOL_INPUT\" .*gofmt")) | .command) = $cmd
-    ' "$tmp" > "$gofmt_fix_tmp"; then
-      mv "$gofmt_fix_tmp" "$tmp"
-    else
-      rm -f "$gofmt_fix_tmp"
-    fi
+    ' || { log_fail "Could not update the gofmt hook in settings.json."; merged=1; }
 
-    # Step 2: Add-only merge — add missing categories, groups and commands;
-    # never change or remove what is already there. A group whose matcher the
-    # user already has receives only the commands missing from that event.
-    local hooks_tmp
-    hooks_tmp=$(mktemp)
-    if jq -s '
-      .[0] as $cur | .[1] as $proj |
+    # Add-only merge: add missing categories, groups and commands; never change
+    # or remove what is already there. A group whose matcher the user already
+    # has receives only the commands missing from that event.
+    json_edit "$SETTINGS" --slurpfile defaults "$proj_settings" '
+      $defaults[0] as $proj |
       reduce (($proj.hooks // {}) | keys[]) as $cat (
-        $cur;
+        .;
         if (.hooks[$cat] // null) == null then
           .hooks[$cat] = $proj.hooks[$cat]
         else
@@ -372,34 +352,17 @@ _sync_claude_files() {
           )
         end
       )
-    ' "$tmp" "$proj_settings" > "$hooks_tmp"; then
-      mv "$hooks_tmp" "$tmp"
-    else
-      rm -f "$hooks_tmp"
-    fi
+    ' || { log_fail "Could not merge my-term hooks into settings.json."; merged=1; }
   fi
 
-  # respondToBashCommands: pull default from source; add-only so a user-set value wins.
+  # respondToBashCommands: add-only, so a value the user set wins.
   if jq -e 'has("respondToBashCommands")' "$proj_settings" >/dev/null 2>&1; then
-    local rtb_tmp
-    rtb_tmp=$(mktemp)
-    if jq --slurpfile p "$proj_settings" '.respondToBashCommands //= $p[0].respondToBashCommands' \
-      "$tmp" > "$rtb_tmp"; then
-      mv "$rtb_tmp" "$tmp"
-    else
-      rm -f "$rtb_tmp"
-    fi
+    json_edit "$SETTINGS" --slurpfile p "$proj_settings" \
+      '.respondToBashCommands //= $p[0].respondToBashCommands' \
+      || { log_fail "Could not set respondToBashCommands in settings.json."; merged=1; }
   fi
 
-  # statusLine: skip (handled by HUD installer separately)
-
-  mv "$tmp" "$SETTINGS"
-  if [ -n "${deny_rules:-}" ]; then
-    printf '%s\n' "$deny_rules" > "$managed_deny"
-  fi
-
-  umask "$_old_umask"
-  log_done "claude settings configured."
+  return "$merged"
 }
 
 _sync_agent_instructions() {
@@ -478,17 +441,10 @@ _setup_language_hooks() {
         "$L_YES" \
         "$L_NO_SKIP"
       if [ "$gofmt_choice" = "0" ]; then
-        local GOFMT_CMD
-        GOFMT_CMD="$(_gofmt_hook_command)"
-        local gofmt_tmp
-        gofmt_tmp="$(mktemp)"
-        if jq --arg gofmtCmd "$GOFMT_CMD" \
-          '.hooks.PostToolUse += [{"matcher": "Write|Edit", "hooks": [{"type": "command", "command": $gofmtCmd}]}]' \
-          "$SETTINGS" > "$gofmt_tmp"; then
-          mv "$gofmt_tmp" "$SETTINGS"
+        if json_edit "$SETTINGS" --arg gofmtCmd "$(_gofmt_hook_command)" \
+          '.hooks.PostToolUse += [{"matcher": "Write|Edit", "hooks": [{"type": "command", "command": $gofmtCmd}]}]'; then
           log_done "Added gofmt hook to Claude settings."
         else
-          rm -f "$gofmt_tmp"
           log_fail "Failed to add gofmt hook (jq error)"
         fi
       fi
@@ -554,50 +510,31 @@ _sync_hud_files() {
 
   # Persist install language (MYTERM_LANG, set by ui_select_language upfront)
   # into config.json so standalone configure.sh localizes the theme menu desc.
-  local lcfg="$HOME/.claude/my-hud/config.json"
-  if [ -f "$lcfg" ]; then
-    local ltmp; ltmp=$(mktemp)
-    if jq --arg l "${MYTERM_LANG:-en}" '.lang = $l' "$lcfg" > "$ltmp"; then
-      mv "$ltmp" "$lcfg"
-    else
-      rm -f "$ltmp"
-    fi
-  fi
+  local cfg="$HOME/.claude/my-hud/config.json"
+  json_edit "$cfg" --arg l "${MYTERM_LANG:-en}" '.lang = $l' \
+    || log_fail "Could not save the HUD language in $cfg"
 
   # Heal a stale theme: if config.theme points at a theme the repo no longer
-  # ships (renamed/removed), reset it to the repo's own default. Only .theme is
-  # rewritten; the default is read from the repo config — no theme name is
-  # hardcoded, and a valid selection is left untouched.
-  local cfg="$HOME/.claude/my-hud/config.json"
-  if [ -f "$cfg" ]; then
-    local cur def tmp
-    cur=$(jq -r '.theme // empty' "$cfg")
-    if [ -n "$cur" ] && [ ! -f "$HOME/.claude/my-hud/themes/$cur.sh" ]; then
-      def=$(jq -r '.theme' "$SCRIPT_DIR/my-claude/hud/config.json")
-      tmp=$(mktemp)
-      if jq --arg t "$def" '.theme = $t' "$cfg" > "$tmp"; then
-        mv "$tmp" "$cfg"
-        log_step "theme '$cur' no longer exists → reset to '$def'"
-      else
-        rm -f "$tmp"
-      fi
+  # ships (renamed/removed), reset it to the repo's own default. The default is
+  # read from the repo config, and a valid selection is left untouched.
+  local cur def
+  cur=$(jq -r '.theme // empty' "$cfg")
+  if [ -n "$cur" ] && [ ! -f "$HOME/.claude/my-hud/themes/$cur.sh" ]; then
+    def=$(jq -r '.theme' "$SCRIPT_DIR/my-claude/hud/config.json")
+    if json_edit "$cfg" --arg t "$def" '.theme = $t'; then
+      log_step "theme '$cur' no longer exists → reset to '$def'"
+    else
+      log_fail "Could not reset the missing HUD theme '$cur' in $cfg"
     fi
   fi
 
-  # Ensure statusLine points at the (possibly updated) statusline.sh — value
-  # pulled from the source settings so it lives in one place.
+  # statusLine comes from the source settings so its value lives in one place.
   local SETTINGS="$HOME/.claude/settings.json"
   local proj_settings="$SCRIPT_DIR/my-claude/settings/settings.json"
   if [ -f "$SETTINGS" ]; then
-    local sl_tmp
-    sl_tmp=$(mktemp)
-    if jq --slurpfile p "$proj_settings" \
+    json_edit "$SETTINGS" --slurpfile p "$proj_settings" \
       'if ($p[0].statusLine // null) != null then .statusLine = $p[0].statusLine else . end' \
-      "$SETTINGS" > "$sl_tmp"; then
-      mv "$sl_tmp" "$SETTINGS"
-    else
-      rm -f "$sl_tmp"
-    fi
+      || log_fail "Could not point statusLine at the HUD in $SETTINGS"
   fi
 
   log_done "HUD files synced."
@@ -677,7 +614,8 @@ _has_claude_files() {
 # Removed:
 #   - Owned dirs:  ~/.claude/{my-hud,my-hooks,my-collab,my-wiki} (incl. user-
 #                  customized config.json / co-agents.json — true clean slate)
-#   - Marker blocks in ~/.zshrc, ~/.zprofile and ~/.ssh/config (#-- my-term:*)
+#   - Marker blocks in ~/.zshrc, ~/.zprofile and ~/.ssh/config (#-- my-term:*),
+#     except the PATH blocks of tools that stay installed (brew, asdf, pyenv)
 #   - OPTIONAL instruction blocks in CLAUDE.md and AGENTS.md
 #   - my-term @wk hooks and wk skills for installed agents
 #   - statusLine + my-term hook entries in ~/.claude/settings.json
@@ -744,18 +682,19 @@ _delete_owned_dirs() {
 # the same `#-- my-term:<tag>:` convention, so rc_remove_block handles each.
 # SSH key files referenced by the git-ssh block are left in place.
 _delete_rc_blocks() {
-  local f t
-  local tags="brew-shellenv asdf-shims asdf-golang asdf-java pyenv-path pyenv-init zsh-syntax-highlighting zsh-autosuggestions television git-ssh claude-alias codex-alias herdr-alias"
-  for f in "${ZDOTDIR:-$HOME}/.zshrc" "$HOME/.zshrc" "$HOME/.zprofile"; do
-    [ -f "$f" ] || continue
-    for t in $tags; do
-      rc_remove_block "$f" "$t"
+  local dir f t
+  # brew-shellenv, asdf-* and pyenv-* stay: Delete leaves those tools installed,
+  # and without their PATH blocks a new shell no longer finds them.
+  local tags="zsh-syntax-highlighting zsh-autosuggestions television git-ssh claude-alias codex-alias herdr-alias"
+  for dir in "${ZDOTDIR:-$HOME}" "$HOME"; do
+    for f in "$dir/.zshrc" "$dir/.zprofile"; do
+      for t in $tags; do
+        rc_remove_block "$f" "$t"
+      done
     done
   done
-  if [ -f "$HOME/.ssh/config" ] && [ ! -L "$HOME/.ssh/config" ]; then
-    rc_remove_block "$HOME/.ssh/config" "git-ssh"
-  fi
-  log_done "shell rc / ssh config blocks removed."
+  rc_remove_block "$HOME/.ssh/config" "git-ssh"
+  log_done "shell rc / ssh config blocks removed (PATH blocks of installed tools kept)."
 }
 
 # Remove my-term's settings.json contributions that would otherwise dangle once
@@ -766,14 +705,8 @@ _delete_rc_blocks() {
 _delete_settings_json() {
   local SETTINGS="$HOME/.claude/settings.json"
   [ -f "$SETTINGS" ] || return 0
-  if [ -L "$SETTINGS" ]; then
-    log_fail "symlink at $SETTINGS — skipping settings.json cleanup."
-    return 0
-  fi
 
-  local tmp
-  tmp=$(mktemp)
-  if jq '
+  if json_edit "$SETTINGS" '
     (if ((.statusLine.command // "") | test("my-hud/statusline\\.sh")) then del(.statusLine) else . end)
     | (if has("hooks") then
         .hooks |= (
@@ -789,12 +722,9 @@ _delete_settings_json() {
           | with_entries(select((.value // []) | length > 0))
         )
       else . end)
-  ' "$SETTINGS" > "$tmp"; then
-    mv "$tmp" "$SETTINGS"
-    chmod 600 "$SETTINGS"
+  '; then
     log_done "settings.json: statusLine + my-term hooks removed (deny rules kept)."
   else
-    rm -f "$tmp"
     log_fail "settings.json jq failed — left unchanged."
   fi
 }
@@ -806,17 +736,11 @@ _delete_settings_json() {
 _delete_claude_json_codex() {
   local CJ="$HOME/.claude.json"
   [ -f "$CJ" ] || return 0
-  [ -L "$CJ" ] && return 0
   if jq -e '(.mcpServers.codex // empty) == {"command":"codex","args":["mcp-server"]}' \
       "$CJ" >/dev/null 2>&1; then
-    local tmp
-    tmp=$(mktemp)
-    if jq 'del(.mcpServers.codex)' "$CJ" > "$tmp"; then
-      mv "$tmp" "$CJ"
-      chmod 600 "$CJ"
+    if json_edit "$CJ" 'del(.mcpServers.codex)'; then
       log_done "codex MCP entry removed from ~/.claude.json."
     else
-      rm -f "$tmp"
       log_fail "~/.claude.json jq failed — left unchanged."
     fi
   fi
@@ -826,7 +750,6 @@ _delete_claude_json_codex() {
 _delete_claude_md_optional() {
   local md="$HOME/.claude/CLAUDE.md"
   [ -f "$md" ] || return 0
-  [ -L "$md" ] && return 0
   md_remove_optional_blocks "$md"
   log_done "CLAUDE.md OPTIONAL blocks removed."
 }
