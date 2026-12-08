@@ -19,8 +19,8 @@ ICON_DIR=$'\xf3\xb0\x9d\xb0'          # U+F0770 md-folder_open
 ICON_GIT=$'\xf3\xb0\x98\xac'          # U+F062C md-source_branch
 ICON_GIT_SYNCED=$'\xf3\xb0\x85\xa0'   # U+F0160 md-cloud_check
 ICON_GIT_DIVERGED=$'\xf3\xb0\x98\xbf' # U+F063F md-cloud_sync
-ICON_GIT_AHEAD=$'\xe2\x87\xa1'        # U+21E1 upwards harpoon
-ICON_GIT_BEHIND=$'\xe2\x87\xa3'       # U+21E3 downwards harpoon
+ICON_GIT_AHEAD=$'\xf3\xb0\x9c\xb7'    # U+F0737 md-arrow_up_bold
+ICON_GIT_BEHIND=$'\xf3\xb0\x9c\xae'   # U+F072E md-arrow_down_bold
 ICON_GIT_NOUPSTREAM=$'\xf3\xb0\x8c\xba' # U+F033A md-link_variant_off
 ICON_SESS=$'\xef\x80\x97'             # U+F017 clock
 ICON_RESET=$'\xe2\x86\xbb'            # U+21BB reset indicator (BMP, system fallback)
@@ -29,7 +29,8 @@ LBL_MDL='MDL'                         # model label
 
 # ── Icon renderer ───────────────────────────────────────────────
 # Render an icon glyph $1 in color $2. Themes own icon colors via C_ICON_*.
-hud_icon() { printf '%s%s%s%s%s' "$2" "$bold" "$1" "$rst" "$BG"; }
+# No bold: the font has no bold face, so the terminal thickens the outline and fills the icons' cutouts.
+hud_icon() { printf '%s%s%s%s' "$2" "$1" "$rst" "$BG"; }
 
 # ── Gradient ────────────────────────────────────────────────────
 grad_fg() {

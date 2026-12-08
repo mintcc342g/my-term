@@ -123,7 +123,7 @@ _pn_labeled() {
 # _pn_icon_value <icon> <icon_color> <value>
 _pn_icon_value() {
   measure_text "$3"
-  _pn_cell="${2}${bold}${1}${rst} ${PN_VALUE}${3}${rst}"
+  _pn_cell="${2}${1}${rst} ${PN_VALUE}${3}${rst}"
   _pn_cell_vw=$(( PN_ICON_CELL_W + VIS_W ))
 }
 
@@ -313,10 +313,10 @@ _pn_workspace_rows() {
 
   local upstream=""
   case "$git_upstream_state" in
-    synced)   upstream=" ${C_ICON_UPSTREAM}${bold}${ICON_GIT_SYNCED}${rst}" ;;
-    none)     upstream=" ${C_ICON_UPSTREAM}${bold}${ICON_GIT_NOUPSTREAM}${rst}" ;;
+    synced)   upstream=" ${C_ICON_UPSTREAM}${ICON_GIT_SYNCED}${rst}" ;;
+    none)     upstream=" ${C_ICON_UPSTREAM}${ICON_GIT_NOUPSTREAM}${rst}" ;;
     diverged)
-      upstream=" ${C_ICON_UPSTREAM}${bold}${ICON_GIT_DIVERGED}${rst}"
+      upstream=" ${C_ICON_UPSTREAM}${ICON_GIT_DIVERGED}${rst}"
       [ "$git_ahead" -gt 0 ] && upstream+=" ${PN_VALUE}${ICON_GIT_AHEAD}${git_ahead}${rst}"
       [ "$git_behind" -gt 0 ] && upstream+=" ${PN_VALUE}${ICON_GIT_BEHIND}${git_behind}${rst}"
       ;;
