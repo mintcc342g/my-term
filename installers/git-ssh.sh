@@ -73,6 +73,7 @@ _git_ssh_create_one() {
 
   ui_clear_screen
   echo -ne " ${UI_YELLOW_BOLD}${L_GITSSH_HOST_LABEL}${UI_RESET}" > /dev/tty
+  ui_show_cursor
   read -r host < /dev/tty || return 2
   host=${host:-github.com}
   if [[ ! "$host" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$ ]]; then
@@ -101,6 +102,7 @@ _git_ssh_create_one() {
     ui_clear_screen
     lang_gitssh_conflict "$external_default_key" "$managed_default_key" "$host"
     echo -ne " ${UI_DIM}${L_GITSSH_ENTER_NEXT}${UI_RESET}" > /dev/tty
+    ui_show_cursor
     read -r _ < /dev/tty
     return 2
   fi
@@ -141,6 +143,7 @@ _git_ssh_create_one() {
   lang_gitssh_nick_help "$has_default"
   echo -ne " ${UI_YELLOW_BOLD}${L_GITSSH_NICK_LABEL}${UI_RESET}" > /dev/tty
   local nickname
+  ui_show_cursor
   read -r nickname < /dev/tty || return 2
 
   # An empty nickname means the user chose to stop.
@@ -166,6 +169,7 @@ _git_ssh_create_one() {
   while true; do
     echo > /dev/tty
     echo -ne " ${UI_YELLOW_BOLD}${L_GITSSH_EMAIL_LABEL}${UI_RESET}" > /dev/tty
+    ui_show_cursor
     read -r email < /dev/tty || return 2
     [ -n "$email" ] && break
 
@@ -225,6 +229,7 @@ _git_ssh_create_one() {
   fi
   printf ' %s\n\n' "$(tf L_GITSSH_VERIFY "$host")" > /dev/tty
   echo -ne " ${UI_DIM}${L_GITSSH_ENTER_DONE}${UI_RESET}" > /dev/tty
+  ui_show_cursor
   read -r _ < /dev/tty
   return 0
 }
@@ -246,6 +251,7 @@ _git_ssh_prompt_directory() {
 
   local dir_path
   while true; do
+    ui_show_cursor
     read -e -r -p "$prompt" dir_path < /dev/tty || return 1
     dir_path="${dir_path/#\~/$HOME}"
     dir_path="${dir_path%/}"

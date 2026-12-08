@@ -109,7 +109,8 @@ while true; do
     delete)       delete_ai_tools ; last_action="${DELETE_LAST_ACTION:-delete}" ; break ;;
     hud-config)
       last_action="hud-config"
-      MYTERM_LANG="${MYTERM_LANG:-en}" bash "$SCRIPT_DIR/my-claude/hud/configure.sh"
+      # configure.sh reports its own failure; the installer should not die with it.
+      MYTERM_LANG="${MYTERM_LANG:-en}" bash "$SCRIPT_DIR/my-claude/hud/configure.sh" || true
       break ;;
     exit)         exit 0 ;;
   esac

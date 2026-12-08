@@ -85,7 +85,7 @@ ui_read_key() {
 # any step without relying on a working SIGINT. Self-contained (no log_* helper)
 # because configure.sh sources ui.sh without defining them.
 ui_abort() {
-  printf '\033[?25h' > /dev/tty 2>/dev/null || true
+  ui_show_cursor
   stty sane < /dev/tty 2>/dev/null || true
   printf '\n%s✖%s %s\n' \
     "${UI_RED_BOLD}" "${UI_RESET}" "${L_EXIT_ABORTED:-Aborted — exiting.}" > /dev/tty 2>/dev/null || true
@@ -101,15 +101,27 @@ ui_enter_menu() {
   stty -echo < /dev/tty 2>/dev/null || true
 }
 
+# The cursor stays hidden after a menu returns. Most callers open another menu
+# or only print logs next, and showing it in between makes it flash below the
+# frame. Prompts that take typed input call ui_show_cursor first; ui_abort and
+# the callers' EXIT traps restore it when the script ends.
 ui_leave_menu() {
   stty echo < /dev/tty 2>/dev/null || true
-  printf '\033[?25h' > /dev/tty
+}
+
+ui_show_cursor() {
+  printf '\033[?25h' > /dev/tty 2>/dev/null || true
 }
 
 # ── Generic arrow-key menu ──────────────────────────────────────
 # Usage: ui_menu "Title" result_var "item1" "item2" "item3" ...
 # Returns selected index (0-based) in result_var
 # User can press q/esc to cancel (returns 255)
+# Inline options, scoped to one call like the notes below:
+#   UI_MENU_START=<index>  focus this item first, so a settings menu that is
+#                          redrawn after each change keeps its place
+#   UI_MENU_ADJUST=1       also return on ←/→/Space; UI_MENU_KEY then tells the
+#                          caller which key ended the menu (enter|left|right|space).
 ui_menu() {
   local title="$1"
   local __result_var="$2"
@@ -117,6 +129,12 @@ ui_menu() {
   local items=("$@")
   local count=${#items[@]}
   local sel=0 frame
+  if [[ "${UI_MENU_START:-}" =~ ^[0-9]+$ ]] && [ "$UI_MENU_START" -lt "$count" ]; then
+    sel=$UI_MENU_START
+  fi
+  local hint="$L_UI_HINT"
+  [ -n "${UI_MENU_ADJUST:-}" ] && hint="${L_UI_HINT_ADJUST:-$L_UI_HINT}"
+  UI_MENU_KEY="enter"
 
   # Optional per-item detail (dimmed italic, right of the focused row). Caller
   # sets UI_MENU_DESC=(...) parallel to items; captured + cleared so it never
@@ -142,7 +160,7 @@ ui_menu() {
         echo -e "${UI_MENU_NOTE}"
       fi
       echo " ─────────────────────"
-      echo " ${UI_DIM}${L_UI_HINT}${UI_RESET}"
+      echo " ${UI_DIM}${hint}${UI_RESET}"
       echo ""
       # Optional note rendered BELOW the nav hint (vs UI_MENU_NOTE above it). Same
       # inline `UI_MENU_NOTE_BELOW=... ui_menu ...` auto-scoping.
@@ -195,6 +213,16 @@ ui_menu() {
         ui_leave_menu
         printf -v "$__result_var" '%s' "$sel"
         return 0
+        ;;
+      left|right|' ')
+        if [ -n "${UI_MENU_ADJUST:-}" ]; then
+          # No ui_leave_menu: the caller redraws this menu right away, and
+          # with echo back on a held key would print below the frame meanwhile.
+          UI_MENU_KEY="$key"
+          [ "$key" = ' ' ] && UI_MENU_KEY="space"
+          printf -v "$__result_var" '%s' "$sel"
+          return 0
+        fi
         ;;
       ignore) ;;
       interrupt) ui_abort 130 ;;

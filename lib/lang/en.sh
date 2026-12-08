@@ -10,6 +10,7 @@ L_NO_SKIP="No (Skip)"
 L_NO_EXIT="No (Exit)"
 L_NO_DONE="No (Done)"
 L_UI_HINT="↑↓ move │ Enter select"
+L_UI_HINT_ADJUST="↑↓ move │ ←→ · Space change │ Enter save"
 L_EXIT_ABORTED="Aborted — exiting installer."
 
 # ── Main menu (install.sh) ──────────────────────────────────────

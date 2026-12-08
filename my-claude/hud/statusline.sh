@@ -365,17 +365,21 @@ fi
 
 # ── Load config (single jq call) ───────────────────────────────
 CONFIG="$SCRIPT_DIR/config.json"
-IFS=$'\t' read -r theme CONFIG_OW BW sec_workspace sec_claude sec_codex < <(
+IFS=$'\t' read -r theme CONFIG_OW BW sec_workspace sec_claude sec_codex hud_layout hud_display < <(
   jq -r '[
     (.theme // "mygo"),
     (.outer_width // 60),
     (.bar_width // 14),
-    (.sections.workspace.enabled // true),
-    (.sections.claude.enabled // true),
-    (.sections.codex.enabled // false)
+    (.sections.workspace.enabled != false),
+    (.sections.claude.enabled != false),
+    (.sections.codex.enabled // false),
+    (.layout // "classic"),
+    (.mode // "auto")
   ] | @tsv' < "$CONFIG" 2>/dev/null
 )
 [ -z "$theme" ] && theme="mygo"
+[ "${hud_layout:-}" = "panels" ] || hud_layout="classic"
+[ "${hud_display:-}" = "compact" ] || hud_display="auto"
 [[ "$CONFIG_OW" =~ ^[0-9]+$ ]] || CONFIG_OW=60
 [[ "$BW" =~ ^[0-9]+$ ]] || BW=14
 
@@ -433,15 +437,24 @@ MIN_WIDTH=$(( ${#_mw_dir} + ${#_mw_5h} + ${#_mw_ctx} + 2 + 2 ))
 MIN_HEIGHT=10
 COMPACT_HEIGHT_THRESHOLD=50
 
-# Hide entirely if too narrow OR too short
-if [ "$TERM_WIDTH" -lt "$MIN_WIDTH" ] 2>/dev/null || [ "$TERM_HEIGHT" -lt "$MIN_HEIGHT" ] 2>/dev/null; then
+# Hide entirely if too short, or too narrow for the classic compact line.
+# The panels layout measures its own content and prints nothing when it cannot fit.
+if [ "$TERM_HEIGHT" -lt "$MIN_HEIGHT" ] 2>/dev/null; then
   exit 0
 fi
+if [ "$hud_layout" = "classic" ] && [ "$TERM_WIDTH" -lt "$MIN_WIDTH" ] 2>/dev/null; then
+  exit 0
+fi
+
+# Claude Code draws the status line inside horizontal padding, so the panels
+# layout cannot use the full terminal width.
+PANELS_SIDE_PADDING=2
+PANELS_WIDTH=$(( TERM_WIDTH - 2 * PANELS_SIDE_PADDING ))
 
 # Determine mode based on terminal width AND height
 COMPACT_THRESHOLD=80
 hud_mode="full"
-if [ "$TERM_WIDTH" -lt "$COMPACT_THRESHOLD" ] || [ "$TERM_HEIGHT" -lt "$COMPACT_HEIGHT_THRESHOLD" ] 2>/dev/null; then
+if [ "$hud_display" = "compact" ] || [ "$TERM_WIDTH" -lt "$COMPACT_THRESHOLD" ] || [ "$TERM_HEIGHT" -lt "$COMPACT_HEIGHT_THRESHOLD" ] 2>/dev/null; then
   hud_mode="compact"
   OW=$TERM_WIDTH
 else
@@ -455,9 +468,19 @@ fi
 
 IW=$(( OW - 2 ))
 
+# The renderers color text one character at a time; outside a UTF-8 locale
+# bash slices by byte and would split every multi-byte glyph.
+utf8_probe=$'\xe2\x94\x80'
+if [ "${#utf8_probe}" -ne 1 ]; then
+  for utf8_locale in en_US.UTF-8 C.UTF-8; do
+    { LC_ALL="$utf8_locale"; } 2>/dev/null
+    [ "${#utf8_probe}" -eq 1 ] && break
+  done
+fi
+
 # ── Load theme + render engine ──────────────────────────────────
 # Verify source files: reject symlinks
-for _sf in "$SCRIPT_DIR/render.sh" "$SCRIPT_DIR/render-compact.sh"; do
+for _sf in "$SCRIPT_DIR/render.sh" "$SCRIPT_DIR/render-compact.sh" "$SCRIPT_DIR/render-panels.sh"; do
   if [[ -L "$_sf" ]]; then
     exit 1
   fi
@@ -477,11 +500,21 @@ if [[ -L "$theme_file" ]]; then
   exit 1
 fi
 source "$theme_file"
+source "$SCRIPT_DIR/render-panels.sh"
 
 # ── Render HUD ──────────────────────────────────────────────────
 nbsp=$(printf '\302\240')
 
 render_hud() {
+  if [ "$hud_layout" = "panels" ]; then
+    # Height does not force compact here: the full layout is only one line taller.
+    if [ "$hud_display" != "compact" ] && render_panels "$PANELS_WIDTH"; then
+      return
+    fi
+    render_panels_compact "$PANELS_WIDTH" || true
+    return
+  fi
+
   if [ "$hud_mode" = "compact" ]; then
     render_compact "$short_dir" "$git_branch" "$model_name" "$rl_5h_pct" "$pct"
     return

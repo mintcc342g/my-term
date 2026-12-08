@@ -1,6 +1,8 @@
 {
   "theme": "aemeath",
   "lang": "ko",
+  "layout": "classic",
+  "mode": "auto",
   "outer_width": 60,
   "bar_width": 14,
   "sections": {

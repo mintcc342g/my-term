@@ -11,6 +11,7 @@ L_NO_SKIP="아니요 (건너뛰기)"
 L_NO_EXIT="아니요 (종료)"
 L_NO_DONE="아니요 (완료)"
 L_UI_HINT="↑↓ 이동 │ Enter 선택"
+L_UI_HINT_ADJUST="↑↓ 이동 │ ←→ · Space 변경 │ Enter 저장"
 L_EXIT_ABORTED="설치를 중단하고 종료합니다."
 
 # Main menu (install.sh)

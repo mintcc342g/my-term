@@ -11,6 +11,7 @@ L_NO_SKIP="いいえ (スキップ)"
 L_NO_EXIT="いいえ (終了)"
 L_NO_DONE="いいえ (完了)"
 L_UI_HINT="↑↓ 移動 │ Enter 選択"
+L_UI_HINT_ADJUST="↑↓ 移動 │ ←→ · Space 変更 │ Enter 保存"
 L_EXIT_ABORTED="インストールを中断して終了します。"
 
 # Main menu (install.sh)

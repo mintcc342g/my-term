@@ -37,20 +37,30 @@ fi
 # ── Load / Save config ──────────────────────────────────────────
 load_config() {
   theme=$(jq -r '.theme // "mygo"' < "$CONFIG" 2>/dev/null)
-  sec_workspace=$(jq -r '.sections.workspace.enabled // true' < "$CONFIG" 2>/dev/null)
-  sec_claude=$(jq -r '.sections.claude.enabled // true' < "$CONFIG" 2>/dev/null)
+  # `//` would treat an explicit false as missing and turn the section back on.
+  sec_workspace=$(jq -r '.sections.workspace.enabled != false' < "$CONFIG" 2>/dev/null)
+  sec_claude=$(jq -r '.sections.claude.enabled != false' < "$CONFIG" 2>/dev/null)
   sec_codex=$(jq -r '.sections.codex.enabled // false' < "$CONFIG" 2>/dev/null)
+  layout=$(jq -r '.layout // "classic"' < "$CONFIG" 2>/dev/null)
+  [ "$layout" = "panels" ] || layout="classic"
+  display_mode=$(jq -r '.mode // "auto"' < "$CONFIG" 2>/dev/null)
+  [ "$display_mode" = "compact" ] || display_mode="auto"
 }
 
 save_config() {
   local tmp
   tmp=$(mktemp)
   jq --arg theme "$theme" \
+     --arg layout "$layout" \
+     --arg mode "$display_mode" \
      --argjson ws "$sec_workspace" \
      --argjson cl "$sec_claude" \
      --argjson cx "$sec_codex" \
-     '.theme = $theme | .sections.workspace.enabled = $ws | .sections.claude.enabled = $cl | .sections.codex.enabled = $cx' \
-     < "$CONFIG" > "$tmp" && mv "$tmp" "$CONFIG"
+     '.theme = $theme | .layout = $layout | .mode = $mode | .sections.workspace.enabled = $ws | .sections.claude.enabled = $cl | .sections.codex.enabled = $cx' \
+     < "$CONFIG" > "$tmp" && mv "$tmp" "$CONFIG" && return 0
+  rm -f "$tmp"
+  echo "${UI_RED_BOLD}✖${UI_RESET} Could not save settings to ${CONFIG}." >&2
+  return 1
 }
 
 toggle() {
@@ -61,13 +71,44 @@ on_off() {
   if [ "$1" = "true" ]; then echo "ON"; else echo "OFF"; fi
 }
 
-# ── Theme submenu ───────────────────────────────────────────────
-select_theme() {
-  # Prefer themes/themes.json for IDs, names, and descriptions. Fall back to themes/*.sh.
-  local themes_dir="$SCRIPT_DIR/themes"
-  local manifest="$themes_dir/themes.json"
-  local -a themes=() opts=() descs=()
-  local id name d f
+next_layout() {
+  if [ "$1" = "classic" ]; then echo "panels"; else echo "classic"; fi
+}
+
+next_display_mode() {
+  if [ "$1" = "auto" ]; then echo "compact"; else echo "auto"; fi
+}
+
+# ── Theme cycling (←/→ on the Theme row) ────────────────────────
+theme_ids() {
+  local themes_dir="$SCRIPT_DIR/themes" manifest="$SCRIPT_DIR/themes/themes.json" id f
+  if [ -f "$manifest" ] && jq -e '.themes' "$manifest" >/dev/null 2>&1; then
+    while IFS= read -r id; do
+      [ -f "$themes_dir/${id}.sh" ] && echo "$id"
+    done < <(jq -r '.themes[].id' "$manifest")
+  else
+    for f in "$themes_dir"/*.sh; do
+      [ -e "$f" ] && basename "$f" .sh
+    done
+  fi
+}
+
+cycle_theme() {
+  local step=$1 id index=0 current=0
+  local -a ids=()
+  while IFS= read -r id; do
+    [ "$id" = "$theme" ] && current=$index
+    ids+=("$id")
+    index=$(( index + 1 ))
+  done < <(theme_ids)
+  [ "$index" -eq 0 ] && return 0
+  theme="${ids[$(( (current + step + index) % index ))]}"
+}
+
+# ── Theme description (shown beside the Theme row) ──────────────
+theme_description() {
+  local manifest="$SCRIPT_DIR/themes/themes.json" desc=""
+  [ -f "$manifest" ] || return 0
 
   # Prefer the installer language, then the installed config.json language, then English.
   local lang="${_ENV_LANG:-}"
@@ -75,65 +116,66 @@ select_theme() {
   [ -z "$lang" ] && lang="en"
   lang_is_known "$lang" || lang="en"
 
-  if [ -f "$manifest" ] && jq -e '.themes' "$manifest" >/dev/null 2>&1; then
-    # Prefer the requested description language, then the first available of en, ja, and ko.
-    while IFS=$'\t' read -r id name d; do
-      [ -z "$id" ] && continue
-      [ -f "$themes_dir/${id}.sh" ] || continue   # Skip entries whose script is missing.
-      themes+=("$id")
-      if [ "$id" = "$theme" ]; then opts+=("${name:-$id} (current)"); else opts+=("${name:-$id}"); fi
-      if [ -n "$d" ]; then descs+=("“${d}”"); else descs+=(""); fi
-    done < <(jq -r --arg lang "$lang" '
-      .themes[] | [
-        .id,
-        (.name // .id),
-        ([.desc[$lang], .desc.en, .desc.ja, .desc.ko] | map(select(. != null and . != "")) | (.[0] // ""))
-      ] | @tsv' "$manifest")
-  else
-    for f in "$themes_dir"/*.sh; do
-      [ -e "$f" ] || continue
-      id=$(basename "$f" .sh)
-      themes+=("$id")
-      if [ "$id" = "$theme" ]; then opts+=("$id (current)"); else opts+=("$id"); fi
-      descs+=("")
-    done
-  fi
-  opts+=("← Back"); descs+=("")
-
-  local choice
-  UI_MENU_DESC=("${descs[@]}")
-  ui_menu "Select Theme" choice "${opts[@]}"
-
-  # Use valid theme indices. Ignore Back and cancellation (255).
-  if [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -lt "${#themes[@]}" ]; then
-    theme="${themes[$choice]}"
-  fi
+  desc=$(jq -r --arg id "$theme" --arg lang "$lang" '
+    [.themes[]? | select(.id == $id)][0]
+    | [.desc[$lang], .desc.en, .desc.ja, .desc.ko]
+    | map(select(. != null and . != "")) | (.[0] // "")' "$manifest" 2>/dev/null) || desc=""
+  [ -n "$desc" ] && printf '“%s”' "$desc"
+  return 0
 }
 
 # ── Main loop ───────────────────────────────────────────────────
 load_config
 
+ROW_THEME=0
+ROW_LAYOUT=1
+ROW_MODE=2
+ROW_WORKSPACE=3
+ROW_CLAUDE=4
+ROW_CODEX=5
+ROW_SAVE=6
+MENU_CANCELLED=255
+cursor=$ROW_THEME
+
 while true; do
   choice=""
 
-  ui_menu "CLAUDE HUD configure" choice \
+  # Menu rows follow the ROW_* order; only the Theme row carries a description.
+  UI_MENU_DESC=("$(theme_description)" "" "" "" "" "" "")
+  UI_MENU_START="$cursor" UI_MENU_ADJUST=1 ui_menu "CLAUDE HUD configure" choice \
     "Theme: ${theme}" \
+    "Layout: ${layout}" \
+    "Mode: ${display_mode}" \
     "Workspace: $(on_off "$sec_workspace")" \
     "Claude: $(on_off "$sec_claude")" \
     "Codex: $(on_off "$sec_codex")" \
     "✓ Save & Exit"
 
+  key="${UI_MENU_KEY:-enter}"
+  if [ "$choice" != "$MENU_CANCELLED" ]; then
+    cursor=$choice
+    # Enter belongs to Save & Exit alone and ←/→/Space to the value rows, so
+    # neither a stray Enter changes a value nor a stray arrow saves and exits.
+    if [ "$choice" = "$ROW_SAVE" ]; then
+      [ "$key" = "enter" ] || continue
+    else
+      [ "$key" != "enter" ] || continue
+    fi
+  fi
+
   case "$choice" in
-    0) select_theme ;;
-    1) sec_workspace=$(toggle "$sec_workspace") ;;
-    2) sec_claude=$(toggle "$sec_claude") ;;
-    3) sec_codex=$(toggle "$sec_codex") ;;
-    4)
+    "$ROW_THEME") if [ "$key" = "left" ]; then cycle_theme -1; else cycle_theme 1; fi ;;
+    "$ROW_LAYOUT") layout=$(next_layout "$layout") ;;
+    "$ROW_MODE") display_mode=$(next_display_mode "$display_mode") ;;
+    "$ROW_WORKSPACE") sec_workspace=$(toggle "$sec_workspace") ;;
+    "$ROW_CLAUDE") sec_claude=$(toggle "$sec_claude") ;;
+    "$ROW_CODEX") sec_codex=$(toggle "$sec_codex") ;;
+    "$ROW_SAVE")
       save_config
       echo "${UI_GREEN_BOLD}✔${UI_RESET} Settings saved."
       exit 0
       ;;
-    255)
+    "$MENU_CANCELLED")
       echo "${UI_DIM}Cancelled.${UI_RESET}"
       exit 0
       ;;

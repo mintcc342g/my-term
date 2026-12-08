@@ -41,6 +41,80 @@ grad_fg() {
   fg "$r" "$g" "$b"
 }
 
+# ── Severity thresholds (shared by every layout) ────────────────
+SEV_WARN_PCT=40        # usage at or above this is a warning
+SEV_CRIT_PCT=80
+LEFT_WARN_PCT=40       # remaining quota at or below this is a warning
+LEFT_CRIT_PCT=20
+
+# Sets SHORT_MODEL to the model name cut after its version number
+# ("Opus 4.6 (1M context)" → "Opus 4.6…"), or unchanged when that is not shorter.
+shorten_model_name() {
+  SHORT_MODEL="$1"
+  if [[ "$1" =~ ^([A-Za-z]+\ [0-9]+\.[0-9]+).+ ]]; then
+    local cut="${BASH_REMATCH[1]}…"
+    [ "${#cut}" -lt "${#1}" ] && SHORT_MODEL="$cut"
+  fi
+  return 0
+}
+
+# ── Display width ───────────────────────────────────────────────
+# measure_text <text> [<max_columns>]
+# Sets VIS_W to the terminal columns the text occupies (CJK, Hangul and emoji
+# take two, combining marks none) and VIS_CUT to the text itself, or with
+# max_columns to its longest prefix that fits, VIS_W then being that prefix's width.
+measure_text() {
+  local limit="${2:-}"
+  VIS_W=${#1}; VIS_CUT="$1"
+  case "$1" in
+    *[![:ascii:]]*) ;;
+    *)
+      if [ -n "$limit" ] && [ "$VIS_W" -gt "$limit" ]; then
+        VIS_CUT="${1:0:$limit}"; VIS_W=$limit
+      fi
+      return 0
+      ;;
+  esac
+
+  # Under the C locale bash indexes by byte, which lets the loop decode UTF-8 itself.
+  local LC_ALL=C
+  local text="$1" total=${#1} i=0 k byte cp len char_w width=0
+  while [ "$i" -lt "$total" ]; do
+    printf -v byte '%d' "'${text:$i:1}"; byte=$(( byte & 255 ))
+    if   [ "$byte" -lt 128 ]; then cp=$byte; len=1
+    elif [ "$byte" -lt 224 ]; then cp=$(( byte & 31 )); len=2
+    elif [ "$byte" -lt 240 ]; then cp=$(( byte & 15 )); len=3
+    else cp=$(( byte & 7 )); len=4
+    fi
+    for ((k=1; k<len; k++)); do
+      printf -v byte '%d' "'${text:$(( i + k )):1}"
+      cp=$(( (cp << 6) | (byte & 63) ))
+    done
+    _codepoint_width "$cp"; char_w=$CODEPOINT_W
+    if [ -n "$limit" ] && [ $(( width + char_w )) -gt "$limit" ]; then break; fi
+    width=$(( width + char_w ))
+    i=$(( i + len ))
+  done
+  VIS_W=$width; VIS_CUT="${text:0:$i}"
+}
+
+# Sets CODEPOINT_W from the East Asian Width ranges that show up in paths and branch names.
+_codepoint_width() {
+  local cp=$1
+  CODEPOINT_W=1
+  if (( (cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x1160 && cp <= 0x11FF) \
+     || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0xFE00 && cp <= 0xFE0F) )); then
+    CODEPOINT_W=0
+  elif (( (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF && cp != 0x303F) \
+       || (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) \
+       || (cp >= 0xFE30 && cp <= 0xFE4F) || (cp >= 0xFF00 && cp <= 0xFF60) \
+       || (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1F64F) \
+       || (cp >= 0x1F900 && cp <= 0x1F9FF) || (cp >= 0x20000 && cp <= 0x3FFFD) )); then
+    CODEPOINT_W=2
+  fi
+  return 0
+}
+
 # ── Bar builder ─────────────────────────────────────────────────
 bar() {
   local pct=$1 w=$2
@@ -49,8 +123,8 @@ bar() {
   [ "$filled" -gt "$w" ] && filled=$w
   local empty=$(( w - filled ))
   local color
-  if [ "$pct" -ge 80 ]; then color="$C_CRIT"
-  elif [ "$pct" -ge 40 ]; then color="$C_WARN"
+  if [ "$pct" -ge "$SEV_CRIT_PCT" ]; then color="$C_CRIT"
+  elif [ "$pct" -ge "$SEV_WARN_PCT" ]; then color="$C_WARN"
   else color="$C_BAR"
   fi
   printf '%s' "$color"
@@ -62,8 +136,8 @@ bar() {
 
 sev_color() {
   local pct=$1
-  if [ "$pct" -ge 80 ]; then printf '%s' "$C_CRIT"
-  elif [ "$pct" -ge 40 ]; then printf '%s' "$C_WARN"
+  if [ "$pct" -ge "$SEV_CRIT_PCT" ]; then printf '%s' "$C_CRIT"
+  elif [ "$pct" -ge "$SEV_WARN_PCT" ]; then printf '%s' "$C_WARN"
   else printf '%s' "$HI"
   fi
 }
@@ -188,9 +262,9 @@ metric_row_inv() {
   local pct_str sc bar_color
   [[ "$pct" =~ ^[0-9]+$ ]] || pct=0
   pct_str=$(printf "%3d%%" "$pct")
-  if [ "$pct" -le 20 ]; then
+  if [ "$pct" -le "$LEFT_CRIT_PCT" ]; then
     sc="$C_CRIT"; bar_color="$C_CRIT"
-  elif [ "$pct" -le 40 ]; then
+  elif [ "$pct" -le "$LEFT_WARN_PCT" ]; then
     sc="$C_WARN"; bar_color="$C_WARN"
   else
     sc="$HI"; bar_color="$C_BAR"
@@ -230,11 +304,13 @@ _ws_upstream_vw() {
 # vw layout with branch:    "icon(1)+sp(1) cwd sp(2) sep(1) sp(1) icon(1)+sp(1) branch [upstream]"
 # vw layout without branch: "icon(1)+sp(1) cwd"
 _ws_vw() {
-  local up_vw=${3:-0}
+  local up_vw=${3:-0} cwd_w
+  measure_text "$1"; cwd_w=$VIS_W
   if [ -n "$2" ]; then
-    echo $(( 2 + ${#1} + 2 + 1 + 1 + 2 + ${#2} + up_vw ))
+    measure_text "$2"
+    echo $(( 2 + cwd_w + 2 + 1 + 1 + 2 + VIS_W + up_vw ))
   else
-    echo $(( 2 + ${#1} ))
+    echo $(( 2 + cwd_w ))
   fi
 }
 
@@ -246,8 +322,10 @@ render_workspace() {
   local ws_vw=$(_ws_vw "$cwd" "$git_branch" "$up_vw")
 
   # If too wide, truncate branch first (to 7+…)
-  if [ "$ws_vw" -gt "$ROW_INNER" ] && [ ${#git_branch} -gt 8 ]; then
-    git_branch="${git_branch:0:7}…"
+  measure_text "$git_branch"
+  if [ "$ws_vw" -gt "$ROW_INNER" ] && [ "$VIS_W" -gt 8 ]; then
+    measure_text "$git_branch" 7
+    git_branch="${VIS_CUT}…"
     ws_vw=$(_ws_vw "$cwd" "$git_branch" "$up_vw")
   fi
 
@@ -261,12 +339,14 @@ render_workspace() {
   if [ "$ws_vw" -gt "$ROW_INNER" ]; then
     local avail
     if [ -n "$git_branch" ]; then
-      avail=$(( ROW_INNER - 2 - 2 - 1 - 1 - 2 - ${#git_branch} - up_vw - 1 ))
+      measure_text "$git_branch"
+      avail=$(( ROW_INNER - 2 - 2 - 1 - 1 - 2 - VIS_W - up_vw - 1 ))
     else
       avail=$(( ROW_INNER - 2 - 1 ))
     fi
     [ "$avail" -lt 3 ] && avail=3
-    cwd="${cwd:0:$avail}…"
+    measure_text "$cwd" "$avail"
+    cwd="${VIS_CUT}…"
     ws_vw=$(_ws_vw "$cwd" "$git_branch" "$up_vw")
   fi
 

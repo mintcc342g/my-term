@@ -27,6 +27,27 @@ _grad_text() {
 }
 
 
+# Builds _compact_segs and _compact_w (caps and separators included) from the
+# values of render_compact, honoring the section toggles and its show_* flags.
+_compact_segments() {
+  _compact_segs=()
+  if [ "${sec_workspace:-true}" = "true" ]; then
+    _compact_segs+=(" ${compact_dir} ")
+    [ -n "$git_branch" ] && [ "$show_branch" = 1 ] && _compact_segs+=(" ${git_branch} ")
+  fi
+  if [ "${sec_claude:-true}" = "true" ]; then
+    [ -n "$model" ] && [ "$show_model" = 1 ] && _compact_segs+=(" ${model} ")
+    _compact_segs+=(" 5H:${rl_5h}% " " CTX:${ctx}% ")
+  fi
+
+  local count=${#_compact_segs[@]} s
+  _compact_w=$(( 2 + count - 1 ))
+  for ((s=0; s<count; s++)); do
+    measure_text "${_compact_segs[$s]}"
+    _compact_w=$(( _compact_w + VIS_W ))
+  done
+}
+
 render_compact() {
   local cwd="$1" git_branch="$2" model="$3" rl_5h="$4" ctx="$5"
 
@@ -37,57 +58,28 @@ render_compact() {
   local compact_dir="…/${dir_name}"
   if [[ "$cwd" == "$HOME" || "$cwd" == "~" ]]; then compact_dir="~"; fi
 
-  # Branch: max COMPACT_BRANCH_LEN chars
-  if [ -n "$git_branch" ] && [ ${#git_branch} -gt "$COMPACT_BRANCH_LEN" ]; then
-    git_branch="${git_branch:0:$COMPACT_BRANCH_LEN}…"
+  # Branch: max COMPACT_BRANCH_LEN columns
+  measure_text "$git_branch"
+  if [ "$VIS_W" -gt "$COMPACT_BRANCH_LEN" ]; then
+    measure_text "$git_branch" "$COMPACT_BRANCH_LEN"
+    git_branch="${VIS_CUT}…"
   fi
 
   # Model: keep up to version number (e.g. "Opus 4.6..")
   if [ -n "$model" ]; then
-    local short_model
-    short_model=$(printf '%s' "$model" | sed -E 's/^([A-Za-z]+ [0-9]+\.[0-9]+).*/\1…/')
-    # If sed didn't shorten it, keep original
-    [ ${#short_model} -lt ${#model} ] && model="$short_model"
+    shorten_model_name "$model"
+    model="$SHORT_MODEL"
   fi
 
-  # Build segment texts with padding spaces
-  local -a segs
-  segs+=(" ${compact_dir} ")
-  [ -n "$git_branch" ] && segs+=(" ${git_branch} ")
-  [ -n "$model" ] && segs+=(" ${model} ")
-  segs+=(" 5H:${rl_5h}% ")
-  segs+=(" CTX:${ctx}% ")
+  # Progressive truncation: the model goes first, then the branch.
+  local show_model=1 show_branch=1
+  _compact_segments
+  if [ "$_compact_w" -gt "$OW" ]; then show_model=0; _compact_segments; fi
+  if [ "$_compact_w" -gt "$OW" ]; then show_branch=0; _compact_segments; fi
 
-  # Calculate total width (+2 for caps, +1 per separator between segments)
-  local total_w=2 count=${#segs[@]}
-  for ((s=0; s<count; s++)); do
-    total_w=$(( total_w + ${#segs[$s]} ))
-  done
-  total_w=$(( total_w + count - 1 ))  # separators
-
-  # Progressive truncation
-  if [ "$total_w" -gt "$OW" ] && [ -n "$model" ]; then
-    local new_segs=(" ${compact_dir} ")
-    [ -n "$git_branch" ] && new_segs+=(" ${git_branch} ")
-    new_segs+=(" 5H:${rl_5h}% ")
-    new_segs+=(" CTX:${ctx}% ")
-    segs=("${new_segs[@]}")
-    count=${#segs[@]}
-    total_w=2
-    for ((s=0; s<count; s++)); do
-      total_w=$(( total_w + ${#segs[$s]} ))
-    done
-    total_w=$(( total_w + count - 1 ))
-  fi
-  if [ "$total_w" -gt "$OW" ] && [ "$count" -gt 2 ]; then
-    segs=(" ${compact_dir} " " 5H:${rl_5h}% " " CTX:${ctx}% ")
-    count=3
-    total_w=2
-    for ((s=0; s<count; s++)); do
-      total_w=$(( total_w + ${#segs[$s]} ))
-    done
-    total_w=$(( total_w + count - 1 ))
-  fi
+  local count=${#_compact_segs[@]} total_w=$_compact_w s
+  [ "$count" -eq 0 ] && return 0
+  local -a segs=("${_compact_segs[@]}")
 
   # Left cap: bg=segment, fg=terminal (E0BC diagonal: dark top-left corner)
   printf '\033[48;2;%d;%d;%dm\033[38;2;46;52;64m%s' "$GRAD_START_R" "$GRAD_START_G" "$GRAD_START_B" "$PL_CAP"
@@ -97,7 +89,8 @@ render_compact() {
   local sep=$'\xe2\x88\xa3'  # U+2223
   for ((s=0; s<count; s++)); do
     local seg="${segs[$s]}"
-    local seg_len=${#seg}
+    measure_text "$seg"
+    local seg_len=$VIS_W
     _grad_text "$seg" "$cursor" "$total_w"
     cursor=$((cursor + seg_len))
     # Add separator between segments (not after last)

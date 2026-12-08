@@ -184,6 +184,7 @@ _setup_ai_alias() {
     printf ' %s%s%s\n\n' "$UI_DIM" "$prompt" "$UI_RESET"
     printf ' %s%s%s' "$UI_YELLOW_BOLD" "$L_AI_ALIAS_LABEL" "$UI_RESET"
   } > /dev/tty
+  ui_show_cursor
   read -r alias_name < /dev/tty
   alias_name="${alias_name:-$default_alias}"
 

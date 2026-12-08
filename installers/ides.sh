@@ -159,6 +159,7 @@ _setup_antigravity_command() {
   echo -e " ${UI_DIM}${L_IDE_CMD_PROMPT}${UI_RESET}\n" > /dev/tty
   echo -ne " ${UI_YELLOW_BOLD}${L_PROMPT_NAME}${UI_RESET}" > /dev/tty
   local cmd_name
+  ui_show_cursor
   read -r cmd_name < /dev/tty
   [ -z "$cmd_name" ] && cmd_name="agy"
 

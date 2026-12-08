@@ -92,6 +92,7 @@ install_obsidian() {
 # accounts for visible width correctly.
 _prompt_line() {
   local prompt=$'\001\033[33;1m\002'" $1"$'\001\033[0m\002' answer
+  ui_show_cursor
   read -e -r -p "$prompt" answer < /dev/tty
   answer="${answer/#\~/$HOME}"
   printf -v "$2" '%s' "${answer%/}"
