@@ -24,9 +24,7 @@ palette = 14=91bdbb
 palette = 15=eceff4
 
 # Font
-# Use Ghostty's bundled JetBrains Mono and Nerd Font symbols.
-font-family =
-# font-family = "BitstromWeraNewro Nerd Font Mono" # personal
+font-family = "BitstromWeraNewro Nerd Font Mono"
 font-size = 12
 
 # Cursor & Shell Integration
