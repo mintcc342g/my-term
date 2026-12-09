@@ -4,7 +4,7 @@
 GRAD_START_R=199; GRAD_START_G=205; GRAD_START_B=215
 GRAD_END_R=246;   GRAD_END_G=248;   GRAD_END_B=251
 
-DECO_ICON="❉"  # Firework icon (hanabi).
+DECO_ICON=$'\xef\x93\xb5'  # U+F4F5 oct-north_star, after the band logo's four diamonds and diagonal rays
 DECO_FMT="%s"
 DECO_USE_GRAD=1
 
