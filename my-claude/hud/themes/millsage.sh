@@ -9,8 +9,12 @@ DECO_ICON=$'\xef\x93\xb5'  # U+F4F5 oct-north_star, after the band logo's four d
 DECO_FMT="%s"
 DECO_USE_GRAD=0
 # The theme is sourced on every render, so the mark flickers between Hotaru's green and Kanata's yellow.
+# Not $RANDOM: bash 3.2 seeds it from the PID, so a fresh process per render gives a regular pattern.
 MARK_COLORS=("$(fg 170 203 170)" "$(fg 224 224 164)")
-DECO_COLOR="${MARK_COLORS[RANDOM % ${#MARK_COLORS[@]}]}"
+mark_pick=$(od -An -N1 -tu1 /dev/urandom 2>/dev/null || true)
+mark_pick="${mark_pick//[[:space:]]/}"
+[[ "$mark_pick" =~ ^[0-9]+$ ]] || mark_pick=0
+DECO_COLOR="${MARK_COLORS[mark_pick % ${#MARK_COLORS[@]}]}"
 
 LB="$(fg 222 208 246)"
 FD="$(fg 181 181 222)"       # Nagi
