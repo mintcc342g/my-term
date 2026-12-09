@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # SF-HUD bordered statusline for Claude Code
-# Modular: themes/ for colors, render.sh for drawing, config.json for settings
+# Modular: themes/ for colors, render.sh for glyphs and text measuring,
+# render-boxes.sh for drawing, config.json for settings
 #
 set -euo pipefail
 
@@ -54,9 +55,8 @@ IFS=$FIELD_SEP read -r cwd model_name pct input_tokens cache_create cache_read t
 
 [ -z "$cwd" ] && cwd="$PWD"
 [ -z "$model_name" ] && model_name="Unknown"
-[ -z "$pct" ] && pct=0
-pct=$(LC_NUMERIC=C printf "%.0f" "$pct" 2>/dev/null || echo 0)
-[ -z "$pct" ] && pct=0
+pct=$(LC_NUMERIC=C printf "%.0f" "$pct" 2>/dev/null || true)
+[[ "$pct" =~ ^[0-9]+$ ]] || pct=0
 [ -z "$input_tokens" ] && input_tokens=0
 [ -z "$cache_create" ] && cache_create=0
 [ -z "$cache_read" ] && cache_read=0
@@ -73,6 +73,8 @@ if [[ "$cwd" == "$HOME"* ]]; then
 else
   short_dir="$cwd"
 fi
+# A directory name may hold control characters, and an ESC printed as is would let it drive the terminal.
+short_dir="${short_dir//[[:cntrl:]]/}"
 
 # Keep last MAX_DIR_DEPTH components (sliding window)
 _depth=$(printf '%s' "$short_dir" | awk -F/ '{print NF}')
@@ -279,16 +281,10 @@ if [ "$rl_source" != "stdin" ]; then
   fi
 fi
 
-if [ -n "$rl_5h_pct" ]; then
-  rl_5h_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_5h_pct" 2>/dev/null || echo 0)
-else
-  rl_5h_pct=0
-fi
-if [ -n "$rl_wk_pct" ]; then
-  rl_wk_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_wk_pct" 2>/dev/null || echo 0)
-else
-  rl_wk_pct=0
-fi
+rl_5h_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_5h_pct" 2>/dev/null || true)
+[[ "$rl_5h_pct" =~ ^[0-9]+$ ]] || rl_5h_pct=0
+rl_wk_pct=$(LC_NUMERIC=C printf "%.0f" "$rl_wk_pct" 2>/dev/null || true)
+[[ "$rl_wk_pct" =~ ^[0-9]+$ ]] || rl_wk_pct=0
 
 # ── Session duration ────────────────────────────────────────────
 [ -z "$total_duration_ms" ] && total_duration_ms=0
@@ -448,16 +444,16 @@ if [[ ! "$theme" =~ ^[a-zA-Z0-9_-]+$ ]] || [ ! -f "$SCRIPT_DIR/themes/${theme}.s
 fi
 theme_file="$SCRIPT_DIR/themes/${theme}.sh"
 source "$theme_file"
-source "$SCRIPT_DIR/render-panels.sh"
+source "$SCRIPT_DIR/render-boxes.sh"
 
 # ── Render HUD ──────────────────────────────────────────────────
 nbsp=$(printf '\302\240')
 
 render_hud() {
-  if [ "$hud_display" != "compact" ] && render_panels "$HUD_WIDTH"; then
+  if [ "$hud_display" != "compact" ] && render_full "$HUD_WIDTH"; then
     return
   fi
-  render_panels_compact "$HUD_WIDTH" || true
+  render_compact "$HUD_WIDTH" || true
 }
 
 # Pipe: replace spaces with nbsp, prefix each line with ANSI reset.

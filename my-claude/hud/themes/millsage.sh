@@ -10,7 +10,7 @@ DECO_USE_GRAD=1
 
 LB="$(fg 222 208 246)"
 FD="$(fg 76 86 106)"
-BOFF="$(fg 76 86 106)"
+BOFF="$FD"
 C_WARN="$(fg 190 168 230)"   # Gauge warning color (pale lavender).
 C_CRIT="$(fg 150 112 208)"   # Gauge critical color (slightly deeper lavender).
 C_BAR="$(fg 199 205 215)"

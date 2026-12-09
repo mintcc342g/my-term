@@ -19,10 +19,9 @@ ICON_GIT_DIVERGED=$'\xf3\xb0\x98\xbf' # U+F063F md-cloud_sync
 ICON_GIT_AHEAD=$'\xf3\xb0\x84\xbf'    # U+F013F md-chevron_double_up
 ICON_GIT_BEHIND=$'\xf3\xb0\x84\xbc'   # U+F013C md-chevron_double_down
 ICON_GIT_NOUPSTREAM=$'\xf3\xb0\x8c\xba' # U+F033A md-link_variant_off
-ICON_SESS=$'\xf3\xb0\x94\x9f'       # U+F051F md-timer_sand
-ICON_RESET=$'\xf3\xb0\x9a\xb0'       # U+F06B0 md-update
+ICON_SESS=$'\xf3\xb0\x94\x9f'         # U+F051F md-timer_sand
+ICON_RESET=$'\xf3\xb0\x9a\xb0'        # U+F06B0 md-update
 ICON_EFFORT=$'\xf3\xb0\x88\xb8'       # U+F0238 md-fire (reasoning effort)
-LBL_MDL='MDL'                         # model label
 
 # ── Icon cells ──────────────────────────────────────────────────
 # Icons are never bold: the font has no bold face, so the terminal thickens the outline and
@@ -113,25 +112,4 @@ _codepoint_width() {
     CODEPOINT_W=2
   fi
   return 0
-}
-
-# ── Workspace upstream ──────────────────────────────────────────
-# upstream block visual width: "sp(2) <marker cell>[<arrow cell>N][sp(1) <arrow cell>N]"
-# Two leading spaces set it apart from the branch; the marker and its arrows read as one item.
-_ws_upstream_vw() {
-  local state=$1 ahead=${2:-0} behind=${3:-0} w
-  case "$state" in
-    synced)   icon_cell "$ICON_GIT_SYNCED" ;;
-    none)     icon_cell "$ICON_GIT_NOUPSTREAM" ;;
-    diverged) icon_cell "$ICON_GIT_DIVERGED" ;;
-    *) echo 0; return ;;
-  esac
-  w=$(( 2 + ICON_CELL_W ))
-  if [ "$state" = diverged ]; then
-    icon_cell "$ICON_GIT_AHEAD"
-    [ "$ahead" -gt 0 ] && w=$(( w + ICON_CELL_W + ${#ahead} ))
-    [ "$ahead" -gt 0 ] && [ "$behind" -gt 0 ] && w=$(( w + 1 ))
-    [ "$behind" -gt 0 ] && w=$(( w + ICON_CELL_W + ${#behind} ))
-  fi
-  echo "$w"
 }

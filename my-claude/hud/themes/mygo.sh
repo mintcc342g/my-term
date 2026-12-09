@@ -10,7 +10,7 @@ DECO_USE_GRAD=1
 
 LB="$(fg 103 168 201)"
 FD="$(fg 76 86 106)"
-BOFF="$(fg 76 86 106)"
+BOFF="$FD"
 C_WARN="$(fg 250 250 186)"
 C_CRIT="$(fg 255 240 60)"
 C_BAR="$(fg 160 195 217)"
