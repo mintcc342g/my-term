@@ -19,18 +19,31 @@ ICON_DIR=$'\xf3\xb0\x9d\xb0'          # U+F0770 md-folder_open
 ICON_GIT=$'\xf3\xb0\x98\xac'          # U+F062C md-source_branch
 ICON_GIT_SYNCED=$'\xf3\xb0\x85\xa0'   # U+F0160 md-cloud_check
 ICON_GIT_DIVERGED=$'\xf3\xb0\x98\xbf' # U+F063F md-cloud_sync
-ICON_GIT_AHEAD=$'\xe2\x87\xa1'        # U+21E1 upwards harpoon
-ICON_GIT_BEHIND=$'\xe2\x87\xa3'       # U+21E3 downwards harpoon
+ICON_GIT_AHEAD=$'\xf3\xb0\x84\xbf'    # U+F013F md-chevron_double_up
+ICON_GIT_BEHIND=$'\xf3\xb0\x84\xbc'   # U+F013C md-chevron_double_down
 ICON_GIT_NOUPSTREAM=$'\xf3\xb0\x8c\xba' # U+F033A md-link_variant_off
 ICON_SESS=$'\xef\x80\x97'             # U+F017 clock
-ICON_RESET=$'\xe2\x86\xbb'            # U+21BB reset indicator (BMP, system fallback)
+ICON_RESET=$'\xf3\xb0\x9a\xb0'       # U+F06B0 md-update
 ICON_EFFORT=$'\xf3\xb0\x88\xb8'       # U+F0238 md-fire (reasoning effort)
 LBL_MDL='MDL'                         # model label
 
 # ── Icon renderer ───────────────────────────────────────────────
 # Render an icon glyph $1 in color $2. Themes own icon colors via C_ICON_*.
 # No bold: the font has no bold face, so the terminal thickens the outline and fills the icons' cutouts.
-hud_icon() { printf '%s%s%s%s' "$2" "$1" "$rst" "$BG"; }
+hud_icon() { icon_cell "$1"; printf '%s%s%s%s%s' "$2" "$1" "$rst" "$BG" "$ICON_GAP"; }
+
+# Sets ICON_GAP to the blank cells that follow icon $1 and ICON_CELL_W to the icon plus that gap.
+# Ghostty draws an icon up to two cells wide when a plain space follows it, so the icons whose
+# shape is wider than tall need a second blank cell to stay clear of the text after them. The
+# ahead/behind arrows render the same size either way, so their count follows them directly.
+icon_cell() {
+  case "$1" in
+    "$ICON_DIR"|"$ICON_GIT"|"$ICON_GIT_SYNCED"|"$ICON_GIT_DIVERGED") ICON_GAP="  " ;;
+    "$ICON_GIT_AHEAD"|"$ICON_GIT_BEHIND") ICON_GAP="" ;;
+    *) ICON_GAP=" " ;;
+  esac
+  ICON_CELL_W=$(( 1 + ${#ICON_GAP} ))
+}
 
 # ── Gradient ────────────────────────────────────────────────────
 grad_fg() {
@@ -239,16 +252,16 @@ _metric_finish() {
   local content="$1" vw=$2 reset="$3" sess="${4:-}" reset_color="${5:-$C_ICON_RESET}" sep_color="${6:-}"
   local sepc="${sep_color:-${C_SEP:-$FD}}"
   if [ -n "$reset" ]; then
-    local reset_str="${ICON_RESET} ${reset}"
-    # " │ reset_str" → sp(1) + sep(1) + sp(1) + reset_str
-    content+=" ${sepc}│${rst}${BG} $(hud_icon "$ICON_RESET" "$reset_color") ${LB}${bold}${reset}${rst}${BG}"
-    vw=$(( vw + 1 + 1 + 1 + ${#reset_str} ))
+    # " │ <icon cell>reset" → sp(1) + sep(1) + sp(1) + icon cell + reset
+    content+=" ${sepc}│${rst}${BG} $(hud_icon "$ICON_RESET" "$reset_color")${LB}${bold}${reset}${rst}${BG}"
+    icon_cell "$ICON_RESET"
+    vw=$(( vw + 1 + 1 + 1 + ICON_CELL_W + ${#reset} ))
   fi
   if [ -n "$sess" ]; then
-    local sess_str="${ICON_SESS} ${sess}"
-    # " │ sess_str" → sp(1) + sep(1) + sp(1) + sess_str
-    content+=" ${sepc}│${rst}${BG} $(hud_icon "$ICON_SESS" "$C_ICON_SESS") ${LB}${bold}${sess}${rst}${BG}"
-    vw=$(( vw + 1 + 1 + 1 + ${#sess_str} ))
+    # " │ <icon cell>sess" → sp(1) + sep(1) + sp(1) + icon cell + sess
+    content+=" ${sepc}│${rst}${BG} $(hud_icon "$ICON_SESS" "$C_ICON_SESS")${LB}${bold}${sess}${rst}${BG}"
+    icon_cell "$ICON_SESS"
+    vw=$(( vw + 1 + 1 + 1 + ICON_CELL_W + ${#sess} ))
   fi
   row "$content" "$vw"
 }
@@ -293,31 +306,38 @@ metric_row_inv() {
 }
 
 # ── Section renderers ───────────────────────────────────────────
-# upstream block visual width (leading space + marker + optional ahead/behind)
+# upstream block visual width: "sp(2) <marker cell>[<arrow cell>N][sp(1) <arrow cell>N]"
+# Two leading spaces set it apart from the branch; the marker and its arrows read as one item.
 _ws_upstream_vw() {
-  local state=$1 ahead=${2:-0} behind=${3:-0}
+  local state=$1 ahead=${2:-0} behind=${3:-0} w
   case "$state" in
-    synced|none) echo 2 ;;
-    diverged)
-      local w=2
-      [ "$ahead" -gt 0 ] && w=$(( w + 2 + ${#ahead} ))
-      [ "$behind" -gt 0 ] && w=$(( w + 2 + ${#behind} ))
-      echo "$w"
-      ;;
-    *) echo 0 ;;
+    synced)   icon_cell "$ICON_GIT_SYNCED" ;;
+    none)     icon_cell "$ICON_GIT_NOUPSTREAM" ;;
+    diverged) icon_cell "$ICON_GIT_DIVERGED" ;;
+    *) echo 0; return ;;
   esac
+  w=$(( 2 + ICON_CELL_W ))
+  if [ "$state" = diverged ]; then
+    icon_cell "$ICON_GIT_AHEAD"
+    [ "$ahead" -gt 0 ] && w=$(( w + ICON_CELL_W + ${#ahead} ))
+    [ "$ahead" -gt 0 ] && [ "$behind" -gt 0 ] && w=$(( w + 1 ))
+    [ "$behind" -gt 0 ] && w=$(( w + ICON_CELL_W + ${#behind} ))
+  fi
+  echo "$w"
 }
 
-# vw layout with branch:    "icon(1)+sp(1) cwd sp(2) sep(1) sp(1) icon(1)+sp(1) branch [upstream]"
-# vw layout without branch: "icon(1)+sp(1) cwd"
+# vw layout with branch:    "<dir cell> cwd sp(2) sep(1) sp(1) <git cell> branch [upstream]"
+# vw layout without branch: "<dir cell> cwd"
 _ws_vw() {
-  local up_vw=${3:-0} cwd_w
+  local up_vw=${3:-0} cwd_w dir_cell_w
   measure_text "$1"; cwd_w=$VIS_W
+  icon_cell "$ICON_DIR"; dir_cell_w=$ICON_CELL_W
   if [ -n "$2" ]; then
     measure_text "$2"
-    echo $(( 2 + cwd_w + 2 + 1 + 1 + 2 + VIS_W + up_vw ))
+    icon_cell "$ICON_GIT"
+    echo $(( dir_cell_w + cwd_w + 2 + 1 + 1 + ICON_CELL_W + VIS_W + up_vw ))
   else
-    echo $(( 2 + cwd_w ))
+    echo $(( dir_cell_w + cwd_w ))
   fi
 }
 
@@ -345,12 +365,14 @@ render_workspace() {
 
   # If STILL too wide (current dir itself is long), truncate dir with …
   if [ "$ws_vw" -gt "$ROW_INNER" ]; then
-    local avail
+    local avail dir_cell_w
+    icon_cell "$ICON_DIR"; dir_cell_w=$ICON_CELL_W
     if [ -n "$git_branch" ]; then
       measure_text "$git_branch"
-      avail=$(( ROW_INNER - 2 - 2 - 1 - 1 - 2 - VIS_W - up_vw - 1 ))
+      icon_cell "$ICON_GIT"
+      avail=$(( ROW_INNER - dir_cell_w - 2 - 1 - 1 - ICON_CELL_W - VIS_W - up_vw - 1 ))
     else
-      avail=$(( ROW_INNER - 2 - 1 ))
+      avail=$(( ROW_INNER - dir_cell_w - 1 ))
     fi
     [ "$avail" -lt 3 ] && avail=3
     measure_text "$cwd" "$avail"
@@ -362,29 +384,30 @@ render_workspace() {
   local upstream_block=""
   case "$git_upstream_state" in
     synced)
-      upstream_block=" $(hud_icon "$ICON_GIT_SYNCED" "$C_ICON_UPSTREAM")"
+      upstream_block="  $(hud_icon "$ICON_GIT_SYNCED" "$C_ICON_UPSTREAM")"
       ;;
     none)
-      upstream_block=" $(hud_icon "$ICON_GIT_NOUPSTREAM" "$C_ICON_UPSTREAM")"
+      upstream_block="  $(hud_icon "$ICON_GIT_NOUPSTREAM" "$C_ICON_UPSTREAM")"
       ;;
     diverged)
-      upstream_block=" $(hud_icon "$ICON_GIT_DIVERGED" "$C_ICON_UPSTREAM")"
-      [ "$git_ahead" -gt 0 ] && upstream_block+=" ${HI2}${ICON_GIT_AHEAD}${git_ahead}${rst}${BG}"
-      [ "$git_behind" -gt 0 ] && upstream_block+=" ${HI2}${ICON_GIT_BEHIND}${git_behind}${rst}${BG}"
+      upstream_block="  $(hud_icon "$ICON_GIT_DIVERGED" "$C_ICON_UPSTREAM")"
+      [ "$git_ahead" -gt 0 ] && upstream_block+="$(hud_icon "$ICON_GIT_AHEAD" "$HI2")${HI2}${git_ahead}${rst}${BG}"
+      [ "$git_ahead" -gt 0 ] && [ "$git_behind" -gt 0 ] && upstream_block+=" "
+      [ "$git_behind" -gt 0 ] && upstream_block+="$(hud_icon "$ICON_GIT_BEHIND" "$HI2")${HI2}${git_behind}${rst}${BG}"
       ;;
   esac
 
   local ws_content
   if [ -n "$git_branch" ]; then
-    ws_content="$(hud_icon "$ICON_DIR" "$C_ICON_DIR") ${HI2}${cwd}${rst}${BG}  ${C_SEP_WS:-${C_SEP:-$FD}}│${rst}${BG} $(hud_icon "$ICON_GIT" "$C_ICON_GIT") ${HI2}${git_branch}${rst}${BG}${upstream_block}"
+    ws_content="$(hud_icon "$ICON_DIR" "$C_ICON_DIR")${HI2}${cwd}${rst}${BG}  ${C_SEP_WS:-${C_SEP:-$FD}}│${rst}${BG} $(hud_icon "$ICON_GIT" "$C_ICON_GIT")${HI2}${git_branch}${rst}${BG}${upstream_block}"
   else
-    ws_content="$(hud_icon "$ICON_DIR" "$C_ICON_DIR") ${HI2}${cwd}${rst}${BG}"
+    ws_content="$(hud_icon "$ICON_DIR" "$C_ICON_DIR")${HI2}${cwd}${rst}${BG}"
   fi
   sep_line "workspace"
   row "$ws_content" "$ws_vw"
 }
 
-# Effort segment for the model row: "  │ <ICON_EFFORT> effort" (sp2 sep sp + icon sp effort).
+# Effort segment for the model row: "  │ <icon cell>effort" (sp2 sep sp + icon cell + effort).
 # Sets globals _effort_seg (rendered string) and _effort_vw (visual width, 0 if empty).
 # Not a subshell/command-sub so the width assignment reaches the caller.
 _build_effort_seg() {
@@ -393,8 +416,9 @@ _build_effort_seg() {
   _effort_vw=0
   [ -z "$effort" ] && return
   local sepc="${sep_color:-${C_SEP:-$FD}}"
-  _effort_seg="  ${sepc}│${rst}${BG} $(hud_icon "$ICON_EFFORT" "$C_ICON_EFFORT") ${LB}${bold}${effort}${rst}${BG}"
-  _effort_vw=$(( 2 + 1 + 1 + 1 + 1 + ${#effort} ))
+  _effort_seg="  ${sepc}│${rst}${BG} $(hud_icon "$ICON_EFFORT" "$C_ICON_EFFORT")${LB}${bold}${effort}${rst}${BG}"
+  icon_cell "$ICON_EFFORT"
+  _effort_vw=$(( 2 + 1 + 1 + ICON_CELL_W + ${#effort} ))
 }
 
 render_claude() {
@@ -425,9 +449,10 @@ render_codex() {
   local model="$1" reset="$2" left="$3" effort="${4:-}"
   _build_effort_seg "$effort"
   local cx_content
-  cx_content="${LB}${bold}${LBL_MDL} ${rst}${BG}${HI2}${model}${rst}${BG}${_effort_seg}  ${C_SEP:-$FD}│${rst}${BG} $(hud_icon "$ICON_RESET" "$C_ICON_RESET") ${HI2}${reset}${rst}${BG}"
-  # "MDL sp model [effort] sp(2) sep sp icon sp reset"
-  local cx_vw=$(( ${#LBL_MDL} + 1 + ${#model} + _effort_vw + 2 + 1 + 1 + 2 + ${#reset} ))
+  cx_content="${LB}${bold}${LBL_MDL} ${rst}${BG}${HI2}${model}${rst}${BG}${_effort_seg}  ${C_SEP:-$FD}│${rst}${BG} $(hud_icon "$ICON_RESET" "$C_ICON_RESET")${HI2}${reset}${rst}${BG}"
+  # "MDL sp model [effort] sp(2) sep sp <icon cell>reset"
+  icon_cell "$ICON_RESET"
+  local cx_vw=$(( ${#LBL_MDL} + 1 + ${#model} + _effort_vw + 2 + 1 + 1 + ICON_CELL_W + ${#reset} ))
   sep_line "codex"
   row "$cx_content" "$cx_vw"
   metric_row_inv "LEFT" "$left"

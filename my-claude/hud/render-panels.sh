@@ -20,9 +20,7 @@ PN_BAR_W=8
 PN_BOX_CHROME=4          # two borders plus one padding column on each side
 PN_DIVIDER_W=3           # " │ "
 PN_CELL_GAP_W=2
-PN_ICON_CELL_W=2         # an icon and the space after it
-PN_METRIC_LABEL_W=5
-PN_PCT_W=5               # " 100%"
+PN_METRIC_LABEL_W=5      # label column: the longest label (LEFT) and one space
 PN_MIN_BRANCH_LEN=7
 PN_MIN_COMPACT_DIR_LEN=3  # "…/…"
 
@@ -123,8 +121,9 @@ _pn_labeled() {
 # _pn_icon_value <icon> <icon_color> <value>
 _pn_icon_value() {
   measure_text "$3"
-  _pn_cell="${2}${1}${rst} ${PN_VALUE}${3}${rst}"
-  _pn_cell_vw=$(( PN_ICON_CELL_W + VIS_W ))
+  icon_cell "$1"
+  _pn_cell="${2}${1}${rst}${ICON_GAP}${PN_VALUE}${3}${rst}"
+  _pn_cell_vw=$(( ICON_CELL_W + VIS_W ))
 }
 
 # ── Rows (accumulate cells in _pn_row and _pn_row_vw) ───────────
@@ -144,12 +143,12 @@ _pn_row_add() {
   _pn_row_vw=$(( _pn_row_vw + _pn_cell_vw ))
 }
 
-# "MDL  <model>  <effort>", the label padded to line up with the metric row below.
+# "MDL  <model>  <effort>", the label padded to $3 columns to line up with the metric row below.
 _pn_model_row() {
-  local model="$1" effort="${2:-}" label
-  printf -v label "%-${PN_METRIC_LABEL_W}s" "$LBL_MDL"
+  local model="$1" effort="${2:-}" label_w="${3:-$PN_METRIC_LABEL_W}" label
+  printf -v label "%-${label_w}s" "$LBL_MDL"
   _pn_row="${LB}${bold}${label}${rst}${PN_VALUE}${model}${rst}"
-  _pn_row_vw=$(( PN_METRIC_LABEL_W + ${#model} ))
+  _pn_row_vw=$(( label_w + ${#model} ))
   if [ -n "$effort" ]; then
     _pn_icon_value "$ICON_EFFORT" "$C_ICON_EFFORT" "$effort"
     _pn_row_add gap
@@ -164,28 +163,35 @@ _pn_session_row() {
   _pn_labeled "$PN_LBL_CACHE" "${cache_pct}%";                      _pn_row_add gap
 }
 
-# "LABEL ▰▰▰▱▱▱▱▱  42%  ↻ 2h10m" — width without the reset text.
-PN_METRIC_FIXED_W=$(( PN_METRIC_LABEL_W + PN_BAR_W + PN_PCT_W + PN_CELL_GAP_W + PN_ICON_CELL_W ))
+# Sets _pn_m to the width of the metric cell "LABEL ▰▰▰▱▱▱▱▱ 42%  <icon>2h10m": label column $1,
+# percentage $2, reset text $3. The cell is only as wide as the percentage needs, so its box grows
+# a column when the percentage gains a digit.
+_pn_metric_w() {
+  local value="$2"
+  [[ "$value" =~ ^[0-9]+$ ]] || value=0
+  icon_cell "$ICON_RESET"
+  _pn_m=$(( $1 + PN_BAR_W + 1 + ${#value} + 1 + PN_CELL_GAP_W + ICON_CELL_W + ${#3} ))
+}
 
-# _pn_metric_cell <label> <pct> <reset> <icon_color> <abs_col> [remaining]
+# _pn_metric_cell <label> <pct> <reset> <icon_color> <abs_col> [remaining] [label_w]
 # remaining is passed on to _pn_severity. Outside the warning range the bar takes the gradient.
 _pn_metric_cell() {
   local label="$1" value="$2" reset="$3" icon_color="$4" col=$5 remaining="${6:-0}"
+  local label_w="${7:-$PN_METRIC_LABEL_W}"
   [[ "$value" =~ ^[0-9]+$ ]] || value=0
   _pn_severity "$value" "$remaining"
   local sev="$_pn_sev"
 
   local filled=$(( value * PN_BAR_W / 100 ))
   [ "$filled" -gt "$PN_BAR_W" ] && filled=$PN_BAR_W
-  local padded pct_str fill_str
-  printf -v padded "%-${PN_METRIC_LABEL_W}s" "$label"
-  printf -v pct_str "%$(( PN_PCT_W - 1 ))d%%" "$value"
+  local padded pct_str=" ${value}%" fill_str
+  printf -v padded "%-${label_w}s" "$label"
 
   _pn_repeat "$BAR_FILLED" "$filled"
   if [ -n "$sev" ]; then
     fill_str="${sev}${_pn_r}${rst}"
   else
-    _pn_grad "$_pn_r" $(( col + PN_METRIC_LABEL_W ))
+    _pn_grad "$_pn_r" $(( col + label_w ))
     fill_str="$_pn_g"
   fi
   _pn_repeat "$BAR_EMPTY" $(( PN_BAR_W - filled ))
@@ -194,7 +200,8 @@ _pn_metric_cell() {
   _pn_icon_value "$ICON_RESET" "$icon_color" "$reset"
   _pn_repeat " " "$PN_CELL_GAP_W"
   _pn_cell="${LB}${bold}${padded}${rst}${bar_str}${sev:-$PN_VALUE}${pct_str}${rst}${_pn_r}${_pn_cell}"
-  _pn_cell_vw=$(( PN_METRIC_FIXED_W + ${#reset} ))
+  _pn_metric_w "$label_w" "$value" "$reset"
+  _pn_cell_vw=$_pn_m
 }
 
 # Sets _pn_cell to "<left padded to left_w> │ <right>".
@@ -280,7 +287,8 @@ _pn_fit_workspace() {
 
   if [ -n "$_pn_ws_branch" ]; then
     _pn_ws_up_vw=$(_ws_upstream_vw "$git_upstream_state" "$git_ahead" "$git_behind")
-    room=$(( budget - PN_ICON_CELL_W - _pn_ws_up_vw ))
+    icon_cell "$ICON_GIT"
+    room=$(( budget - ICON_CELL_W - _pn_ws_up_vw ))
     measure_text "$_pn_ws_branch"
     if [ "$VIS_W" -gt "$room" ]; then
       [ "$room" -le "$PN_MIN_BRANCH_LEN" ] && return 1
@@ -289,7 +297,8 @@ _pn_fit_workspace() {
     fi
   fi
 
-  room=$(( budget - PN_ICON_CELL_W ))
+  icon_cell "$ICON_DIR"
+  room=$(( budget - ICON_CELL_W ))
   measure_text "$_pn_ws_cwd"
   if [ "$VIS_W" -gt "$room" ]; then
     _pn_ws_cwd="${_pn_ws_cwd##*/}"
@@ -311,16 +320,25 @@ _pn_workspace_rows() {
   _pn_row2_vw=0
   [ -z "$_pn_ws_branch" ] && return 0
 
-  local upstream=""
+  local upstream="" marker=""
   case "$git_upstream_state" in
-    synced)   upstream=" ${C_ICON_UPSTREAM}${ICON_GIT_SYNCED}${rst}" ;;
-    none)     upstream=" ${C_ICON_UPSTREAM}${ICON_GIT_NOUPSTREAM}${rst}" ;;
-    diverged)
-      upstream=" ${C_ICON_UPSTREAM}${ICON_GIT_DIVERGED}${rst}"
-      [ "$git_ahead" -gt 0 ] && upstream+=" ${PN_VALUE}${ICON_GIT_AHEAD}${git_ahead}${rst}"
-      [ "$git_behind" -gt 0 ] && upstream+=" ${PN_VALUE}${ICON_GIT_BEHIND}${git_behind}${rst}"
-      ;;
+    synced)   marker="$ICON_GIT_SYNCED" ;;
+    none)     marker="$ICON_GIT_NOUPSTREAM" ;;
+    diverged) marker="$ICON_GIT_DIVERGED" ;;
   esac
+  if [ -n "$marker" ]; then
+    icon_cell "$marker"
+    upstream="  ${C_ICON_UPSTREAM}${marker}${rst}${ICON_GAP}"
+  fi
+  if [ "$git_upstream_state" = diverged ]; then
+    if [ "$git_ahead" -gt 0 ]; then
+      _pn_icon_value "$ICON_GIT_AHEAD" "$PN_VALUE" "$git_ahead"; upstream+="$_pn_cell"
+    fi
+    [ "$git_ahead" -gt 0 ] && [ "$git_behind" -gt 0 ] && upstream+=" "
+    if [ "$git_behind" -gt 0 ]; then
+      _pn_icon_value "$ICON_GIT_BEHIND" "$PN_VALUE" "$git_behind"; upstream+="$_pn_cell"
+    fi
+  fi
   _pn_icon_value "$ICON_GIT" "$C_ICON_GIT" "$_pn_ws_branch"
   _pn_row2="${_pn_cell}${upstream}"
   _pn_row2_vw=$(( _pn_cell_vw + _pn_ws_up_vw ))
@@ -373,14 +391,18 @@ _pn_render_boxes() {
   local claude_model_cell="" claude_model_vw=0 claude_session="" claude_session_vw=0
   local claude_left_w=0 codex_model_cell="" codex_model_vw=0
 
+  # The claude box's longest labels (MDL, CTX) take one space; 5H and WK pad up to them.
+  local claude_label_w=$(( ${#LBL_MDL} + 1 )) metric_w
   if [ "$has_claude" = 1 ]; then
-    _pn_model_row "$model_name" "$effort_level"
+    _pn_model_row "$model_name" "$effort_level" "$claude_label_w"
     claude_model_cell="$_pn_row"; claude_model_vw=$_pn_row_vw
     _pn_session_row
     claude_session="$_pn_row"; claude_session_vw=$_pn_row_vw
-    _pn_max "$claude_model_vw" $(( PN_METRIC_FIXED_W + ${#rl_5h_reset_fmt} ))
+    _pn_metric_w "$claude_label_w" "$rl_5h_pct" "$rl_5h_reset_fmt"; metric_w=$_pn_m
+    _pn_max "$claude_model_vw" "$metric_w"
     claude_left_w=$_pn_m
-    _pn_max "$claude_session_vw" $(( PN_METRIC_FIXED_W + ${#rl_wk_reset_fmt} ))
+    _pn_metric_w "$claude_label_w" "$rl_wk_pct" "$rl_wk_reset_fmt"; metric_w=$_pn_m
+    _pn_max "$claude_session_vw" "$metric_w"
     claude_w=$(( claude_left_w + PN_DIVIDER_W + _pn_m ))
     _pn_min_content_w claude "$last"
     _pn_max "$claude_w" "$_pn_m"; claude_w=$_pn_m
@@ -389,7 +411,8 @@ _pn_render_boxes() {
   if [ "$has_codex" = 1 ]; then
     _pn_model_row "$codex_model" "$codex_effort"
     codex_model_cell="$_pn_row"; codex_model_vw=$_pn_row_vw
-    _pn_max "$codex_model_vw" $(( PN_METRIC_FIXED_W + ${#codex_reset_fmt} ))
+    _pn_metric_w "$PN_METRIC_LABEL_W" "$codex_left_pct" "$codex_reset_fmt"; metric_w=$_pn_m
+    _pn_max "$codex_model_vw" "$metric_w"
     codex_w=$_pn_m
     _pn_min_content_w codex "$last"
     _pn_max "$codex_w" "$_pn_m"; codex_w=$_pn_m
@@ -433,10 +456,11 @@ _pn_render_boxes() {
         _pn_two_columns "$claude_model_cell" "$claude_model_vw" "$claude_left_w" \
           "$claude_session" "$claude_session_vw" "${C_SEP_CL_CACHE:-$PN_SEP}"
         row1="$_pn_cell"; row1_vw=$_pn_cell_vw
-        _pn_metric_cell "$PN_LBL_5H" "$rl_5h_pct" "$rl_5h_reset_fmt" "${C_ICON_RESET_5H:-$C_ICON_RESET}" "$content_col"
+        _pn_metric_cell "$PN_LBL_5H" "$rl_5h_pct" "$rl_5h_reset_fmt" "${C_ICON_RESET_5H:-$C_ICON_RESET}" \
+          "$content_col" 0 "$claude_label_w"
         five="$_pn_cell"; five_vw=$_pn_cell_vw
         _pn_metric_cell "$PN_LBL_WK" "$rl_wk_pct" "$rl_wk_reset_fmt" "${C_ICON_RESET_WK:-$C_ICON_RESET}" \
-          $(( content_col + claude_left_w + PN_DIVIDER_W ))
+          $(( content_col + claude_left_w + PN_DIVIDER_W )) 0 "$claude_label_w"
         _pn_two_columns "$five" "$five_vw" "$claude_left_w" \
           "$_pn_cell" "$_pn_cell_vw" "${C_SEP_CL_5H:-$PN_SEP}"
         row2="$_pn_cell"; row2_vw=$_pn_cell_vw

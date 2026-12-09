@@ -531,6 +531,10 @@ render_hud() {
   build_bottom
 }
 
-# Pipe: replace spaces with nbsp, prefix each line with ANSI reset
+# Pipe: replace spaces with nbsp, prefix each line with ANSI reset.
+# The cell right after a Nerd Font icon stays a plain space: terminals such as Ghostty only let an
+# icon grow past one cell when a real space follows it, and nbsp does not count.
 rst_prefix=$'\033[0m'
-render_hud | sed "s/ /${nbsp}/g; s/^/${rst_prefix}/"
+esc=$'\033'
+pua_icon=$(printf '\363...|\356..|\357[\200-\243].')
+render_hud | LC_ALL=C sed -E "s/ /${nbsp}/g; s/((${pua_icon})(${esc}\[[0-9;]*m)*)${nbsp}/\1 /g; s/^/${rst_prefix}/"
