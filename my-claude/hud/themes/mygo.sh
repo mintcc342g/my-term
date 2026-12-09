@@ -18,10 +18,10 @@ HI="$(fg 103 168 201)"
 HI2="$(fg 103 168 201)"
 LB="$(fg 103 168 201)"
 FD="$(fg 76 86 106)"
-BOFF="$(fg 59 66 82)"
+BOFF="$(fg 76 86 106)"
 C_WARN="$(fg 250 250 186)"
 C_CRIT="$(fg 255 240 60)"
-C_BAR="$(fg 103 168 201)"
+C_BAR="$(fg 160 195 217)"
 
 # Per-icon colors — each theme owns these (currently LB except where customized)
 C_ICON_DIR="$LB"

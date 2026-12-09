@@ -173,11 +173,12 @@ _pn_metric_w() {
   _pn_m=$(( $1 + PN_BAR_W + 1 + ${#value} + 1 + PN_CELL_GAP_W + ICON_CELL_W + ${#3} ))
 }
 
-# _pn_metric_cell <label> <pct> <reset> <icon_color> <abs_col> [remaining] [label_w]
-# remaining is passed on to _pn_severity. Outside the warning range the bar takes the gradient.
+# _pn_metric_cell <label> <pct> <reset> <icon_color> [remaining] [label_w]
+# remaining is passed on to _pn_severity. Outside the warning range the bar takes the theme's one
+# bar color, not the gradient: the gradient ends near some themes' warning color.
 _pn_metric_cell() {
-  local label="$1" value="$2" reset="$3" icon_color="$4" col=$5 remaining="${6:-0}"
-  local label_w="${7:-$PN_METRIC_LABEL_W}"
+  local label="$1" value="$2" reset="$3" icon_color="$4" remaining="${5:-0}"
+  local label_w="${6:-$PN_METRIC_LABEL_W}"
   [[ "$value" =~ ^[0-9]+$ ]] || value=0
   _pn_severity "$value" "$remaining"
   local sev="$_pn_sev"
@@ -188,12 +189,7 @@ _pn_metric_cell() {
   printf -v padded "%-${label_w}s" "$label"
 
   _pn_repeat "$BAR_FILLED" "$filled"
-  if [ -n "$sev" ]; then
-    fill_str="${sev}${_pn_r}${rst}"
-  else
-    _pn_grad "$_pn_r" $(( col + label_w ))
-    fill_str="$_pn_g"
-  fi
+  fill_str="${sev:-$C_BAR}${_pn_r}${rst}"
   _pn_repeat "$BAR_EMPTY" $(( PN_BAR_W - filled ))
   local bar_str="${fill_str}${BOFF}${_pn_r}${rst}"
 
@@ -438,12 +434,11 @@ _pn_render_boxes() {
 
   PN_TOTAL_W=$total
   _pn_lines=()
-  local col=0 mark content_col index=0
+  local col=0 mark index=0
   for name in "${boxes[@]}"; do
     index=$(( index + 1 ))
     mark=""
     [ "$name" = "$last" ] && mark="$_pn_mark"
-    content_col=$(( col + 2 ))
 
     case "$name" in
       workspace)
@@ -457,10 +452,10 @@ _pn_render_boxes() {
           "$claude_session" "$claude_session_vw" "${C_SEP_CL_CACHE:-$PN_SEP}"
         row1="$_pn_cell"; row1_vw=$_pn_cell_vw
         _pn_metric_cell "$PN_LBL_5H" "$rl_5h_pct" "$rl_5h_reset_fmt" "${C_ICON_RESET_5H:-$C_ICON_RESET}" \
-          "$content_col" 0 "$claude_label_w"
+          0 "$claude_label_w"
         five="$_pn_cell"; five_vw=$_pn_cell_vw
         _pn_metric_cell "$PN_LBL_WK" "$rl_wk_pct" "$rl_wk_reset_fmt" "${C_ICON_RESET_WK:-$C_ICON_RESET}" \
-          $(( content_col + claude_left_w + PN_DIVIDER_W )) 0 "$claude_label_w"
+          0 "$claude_label_w"
         _pn_two_columns "$five" "$five_vw" "$claude_left_w" \
           "$_pn_cell" "$_pn_cell_vw" "${C_SEP_CL_5H:-$PN_SEP}"
         row2="$_pn_cell"; row2_vw=$_pn_cell_vw
@@ -468,7 +463,7 @@ _pn_render_boxes() {
         col=$(( col + claude_w ))
         ;;
       codex)
-        _pn_metric_cell "$PN_LBL_LEFT" "$codex_left_pct" "$codex_reset_fmt" "$C_ICON_RESET" "$content_col" 1
+        _pn_metric_cell "$PN_LBL_LEFT" "$codex_left_pct" "$codex_reset_fmt" "$C_ICON_RESET" 1
         _pn_box "$col" "$codex_w" codex "$mark" \
           "$codex_model_cell" "$codex_model_vw" "$_pn_cell" "$_pn_cell_vw"
         col=$(( col + codex_w ))
