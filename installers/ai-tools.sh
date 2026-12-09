@@ -457,7 +457,8 @@ _setup_language_hooks() {
 # One-time cleanup of pre-modular HUD layout. Idempotent — does nothing if
 # already on the modular layout. Removes only files that the modular layout
 # doesn't ship (powerline-statusline.sh, *.pl); other files are overwritten
-# by _sync_hud_files. Run before _sync_hud_files in install/update flows.
+# by _sync_hud_files. Also drops the config keys of the removed classic
+# layout. Run before _sync_hud_files in install/update flows.
 _migrate_legacy_hud() {
   local dest="$HOME/.claude/my-hud"
   if [ -f "$dest/powerline-statusline.sh" ] && [ ! -f "$dest/configure.sh" ]; then
@@ -465,6 +466,12 @@ _migrate_legacy_hud() {
     rm -f "$dest/powerline-statusline.sh"
     rm -f "$dest/"*.pl 2>/dev/null || true
     log_done "Legacy HUD files removed."
+  fi
+
+  local cfg="$dest/config.json"
+  if [ -f "$cfg" ] && jq -e 'has("layout") or has("outer_width") or has("bar_width")' "$cfg" >/dev/null 2>&1; then
+    json_edit "$cfg" 'del(.layout, .outer_width, .bar_width)' \
+      || log_fail "Could not remove the classic layout settings from $cfg"
   fi
 }
 
@@ -484,7 +491,7 @@ _mirror_sh() {
 }
 
 # Sync HUD scripts/themes/lib without launching the configure UI.
-# Top-level scripts/lib are pure cp; themes are mirrored (prune orphans).
+# Scripts and themes are mirrored (prune orphans); lib is pure cp.
 # Legacy layout cleanup lives in _migrate_legacy_hud. Shared by _install_hud
 # and update_ai_tools.
 _sync_hud_files() {
@@ -492,7 +499,7 @@ _sync_hud_files() {
 
   mkdir -p "$HOME/.claude/my-hud/themes" "$HOME/.claude/my-hud/lib"
   chmod 700 "$HOME/.claude" "$HOME/.claude/my-hud"
-  cp -f "$SCRIPT_DIR/my-claude/hud/"*.sh "$HOME/.claude/my-hud/"
+  _mirror_sh "$SCRIPT_DIR/my-claude/hud" "$HOME/.claude/my-hud"
   chmod +x "$HOME/.claude/my-hud/"*.sh
   _mirror_sh "$SCRIPT_DIR/my-claude/hud/themes" "$HOME/.claude/my-hud/themes"
   # theme manifest is JSON (not .sh) → _mirror_sh skips it; copy explicitly
