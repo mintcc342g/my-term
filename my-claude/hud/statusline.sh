@@ -105,7 +105,7 @@ fi
 
 # ── Git branch length limits (truncate to limit+… if longer) ──
 MAX_BRANCH_LEN=30      # full mode
-COMPACT_BRANCH_LEN=10  # compact mode (consumed by render-compact.sh)
+COMPACT_BRANCH_LEN=10  # compact mode
 git_branch=""
 git_upstream_state=""
 git_ahead=0
@@ -380,23 +380,17 @@ fi
 # ── Load config (single jq call) ───────────────────────────────
 CONFIG="$SCRIPT_DIR/config.json"
 DEFAULT_THEME="aemeath"
-IFS=$'\t' read -r theme CONFIG_OW BW sec_workspace sec_claude sec_codex hud_layout hud_display < <(
+IFS=$'\t' read -r theme sec_workspace sec_claude sec_codex hud_display < <(
   jq -r --arg default_theme "$DEFAULT_THEME" '[
     (.theme // $default_theme),
-    (.outer_width // 60),
-    (.bar_width // 14),
     (.sections.workspace.enabled != false),
     (.sections.claude.enabled != false),
     (.sections.codex.enabled // false),
-    (.layout // "classic"),
     (.mode // "auto")
   ] | @tsv' < "$CONFIG" 2>/dev/null
 )
 [ -z "$theme" ] && theme="$DEFAULT_THEME"
-[ "${hud_layout:-}" = "panels" ] || hud_layout="classic"
 [ "${hud_display:-}" = "compact" ] || hud_display="auto"
-[[ "$CONFIG_OW" =~ ^[0-9]+$ ]] || CONFIG_OW=60
-[[ "$BW" =~ ^[0-9]+$ ]] || BW=14
 
 # ── Detect terminal size (walk parent processes to find TTY) ───
 # Echoes "COLS ROWS" — stty size returns "rows cols" so we swap.
@@ -435,58 +429,18 @@ fi
 [[ "$TERM_WIDTH" =~ ^[0-9]+$ ]] || TERM_WIDTH=80
 [[ "$TERM_HEIGHT" =~ ^[0-9]+$ ]] || TERM_HEIGHT=24
 
-# Height thresholds (rows): below MIN → hide entirely, below COMPACT → force
-# compact so the multi-line full HUD doesn't eat scarce vertical space.
 MIN_HEIGHT=10
-COMPACT_HEIGHT_THRESHOLD=50
 
-# Hide entirely if too short.
 if [ "$TERM_HEIGHT" -lt "$MIN_HEIGHT" ] 2>/dev/null; then
   exit 0
 fi
-# Claude Code draws the status line inside horizontal padding, so the panels
-# layout cannot use the full terminal width.
-PANELS_SIDE_PADDING=2
-PANELS_WIDTH=$(( TERM_WIDTH - 2 * PANELS_SIDE_PADDING ))
-
-# Determine mode based on terminal width AND height
-COMPACT_THRESHOLD=80
-hud_mode="full"
-if [ "$hud_display" = "compact" ] || [ "$TERM_WIDTH" -lt "$COMPACT_THRESHOLD" ] || [ "$TERM_HEIGHT" -lt "$COMPACT_HEIGHT_THRESHOLD" ] 2>/dev/null; then
-  hud_mode="compact"
-  OW=$TERM_WIDTH
-else
-  # Full mode: use config outer_width, capped by terminal
-  if [ "$TERM_WIDTH" -lt "$CONFIG_OW" ] 2>/dev/null; then
-    OW=$TERM_WIDTH
-  else
-    OW=$CONFIG_OW
-  fi
-fi
-
-IW=$(( OW - 2 ))
+# Claude Code draws the status line inside horizontal padding, so the HUD
+# cannot use the full terminal width.
+HUD_SIDE_PADDING=2
+HUD_WIDTH=$(( TERM_WIDTH - 2 * HUD_SIDE_PADDING ))
 
 # ── Load theme + render engine ──────────────────────────────────
 source "$SCRIPT_DIR/render.sh"
-source "$SCRIPT_DIR/render-compact.sh"
-
-# Classic hides below the width of its smallest compact composition
-# (render-compact.sh final fallback): "…/dir" + 5H + CTX segments, +2 caps,
-# +2 separators. The panels layout measures its own content instead.
-if [ "$hud_layout" = "classic" ]; then
-  if [[ "$short_dir" == "$HOME" || "$short_dir" == "~" ]]; then
-    _mw_dir=" ~ "
-  else
-    _mw_dir=" …/$(basename "$short_dir") "
-  fi
-  _mw_5h=" 5H:${rl_5h_pct}% "
-  _mw_ctx=" CTX:${pct}% "
-  measure_text "$_mw_dir"
-  MIN_WIDTH=$(( VIS_W + ${#_mw_5h} + ${#_mw_ctx} + 2 + 2 ))
-  if [ "$TERM_WIDTH" -lt "$MIN_WIDTH" ]; then
-    exit 0
-  fi
-fi
 
 # Validate theme name (prevent path traversal)
 if [[ ! "$theme" =~ ^[a-zA-Z0-9_-]+$ ]] || [ ! -f "$SCRIPT_DIR/themes/${theme}.sh" ]; then
@@ -500,35 +454,10 @@ source "$SCRIPT_DIR/render-panels.sh"
 nbsp=$(printf '\302\240')
 
 render_hud() {
-  if [ "$hud_layout" = "panels" ]; then
-    # Height does not force compact here: the full layout is only one line taller.
-    if [ "$hud_display" != "compact" ] && render_panels "$PANELS_WIDTH"; then
-      return
-    fi
-    render_panels_compact "$PANELS_WIDTH" || true
+  if [ "$hud_display" != "compact" ] && render_panels "$HUD_WIDTH"; then
     return
   fi
-
-  if [ "$hud_mode" = "compact" ]; then
-    render_compact "$short_dir" "$git_branch" "$model_name" "$rl_5h_pct" "$pct"
-    return
-  fi
-
-  build_top
-
-  if [ "$sec_workspace" = "true" ]; then
-    render_workspace "$short_dir" "$git_branch" "$git_upstream_state" "$git_ahead" "$git_behind"
-  fi
-
-  if [ "$sec_claude" = "true" ]; then
-    render_claude "$model_name" "$sess_fmt" "${cache_pct}" "$rl_5h_pct" "$rl_5h_reset_fmt" "$rl_wk_pct" "$rl_wk_reset_fmt" "$pct" "$effort_level"
-  fi
-
-  if [ "$sec_codex" = "true" ]; then
-    render_codex "$codex_model" "$codex_reset_fmt" "$codex_left_pct" "$codex_effort"
-  fi
-
-  build_bottom
+  render_panels_compact "$HUD_WIDTH" || true
 }
 
 # Pipe: replace spaces with nbsp, prefix each line with ANSI reset.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# render-panels.sh — side-by-side boxed HUD and its single-box compact fallback
+# render-panels.sh — side-by-side boxed HUD and its single-box compact form
 # source'd by statusline.sh after render.sh and the theme are loaded
 #
 # One gradient runs across the whole HUD instead of restarting per box, so
@@ -29,7 +29,6 @@ PN_LBL_WK='WK'
 PN_LBL_CTX='CTX'
 PN_LBL_CACHE='CACHE'
 PN_LBL_LEFT='LEFT'
-ICON_SESS_PANELS=$'\xf3\xb0\x94\x9f'   # U+F051F md-timer_sand
 
 # Values share one neutral gray in every theme; only labels and icons take the theme color.
 PN_VALUE="$(fg 216 222 233)"
@@ -94,12 +93,7 @@ _pn_severity() {
   return 0
 }
 
-# Sets _pn_mark to the theme mark without the padding DECO_FMT adds for the classic frame.
-_pn_theme_mark() {
-  _pn_mark="${DECO_FMT/\%s/$DECO_ICON}"
-  _pn_mark="${_pn_mark#"${_pn_mark%%[! ]*}"}"
-  _pn_mark="${_pn_mark%"${_pn_mark##*[! ]}"}"
-}
+_pn_theme_mark() { _pn_mark="${DECO_FMT/\%s/$DECO_ICON}"; }
 
 # Narrowest content width that still fits box $1's title, plus the mark when it is the last box $2.
 _pn_min_content_w() {
@@ -159,7 +153,7 @@ _pn_session_row() {
   _pn_row_start
   _pn_severity "$pct"
   _pn_labeled "$PN_LBL_CTX" "${pct}%" "$_pn_sev";                   _pn_row_add gap
-  _pn_icon_value "$ICON_SESS_PANELS" "$C_ICON_SESS" "$sess_fmt";    _pn_row_add gap
+  _pn_icon_value "$ICON_SESS" "$C_ICON_SESS" "$sess_fmt";    _pn_row_add gap
   _pn_labeled "$PN_LBL_CACHE" "${cache_pct}%";                      _pn_row_add gap
 }
 

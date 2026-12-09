@@ -148,8 +148,8 @@ ssh -T git@github.com
 ### HUD Statusline
 
 - 테마 4종(mygo, ave-mujica, aemeath, millsage) 중 선택
-- 레이아웃 2종 중 선택: `classic`(상자 하나에 구역을 세로로 쌓음), `panels`(workspace·claude·codex 상자를 옆으로 나란히 놓음)
-- 터미널 폭에 따라 full / compact 자동 전환. `panels` 는 상자들이 한 줄에 안 들어가면 codex, workspace 순으로 상자를 빼고, claude 상자도 안 들어가면 compact 로 넘어갑니다
+- workspace·claude·codex 상자를 옆으로 나란히 놓습니다
+- 터미널 폭에 따라 full / compact 자동 전환. 상자들이 한 줄에 안 들어가면 codex, workspace 순으로 상자를 빼고, claude 상자도 안 들어가면 compact 로 넘어갑니다
 - Mode 를 `compact` 로 두면 폭과 상관없이 항상 compact 로 표시
 
 **HUD 설정 변경**
@@ -157,9 +157,8 @@ ssh -T git@github.com
 1. `./install.sh` 실행
 2. **HUD configure** 선택 (HUD 가 설치돼 있을 때만 메뉴에 보입니다)
 3. 테마 변경: Theme → 원하는 테마 → Save & Exit
-4. 레이아웃 변경: Layout 에서 `classic` / `panels` 전환
-5. 표시 모드 변경: Mode 에서 `auto` / `compact` 전환
-6. 섹션 on/off: Workspace, Claude, Codex 를 각각 토글
+4. 표시 모드 변경: Mode 에서 `auto` / `compact` 전환
+5. 섹션 on/off: Workspace, Claude, Codex 를 각각 토글
 
 ### 민감 파일·명령어 접근 차단
 
@@ -458,8 +457,8 @@ All three forms use the same vault list and each vault's `schema.md`. Review and
 ### HUD statusline
 
 - Pick one of four themes (mygo, ave-mujica, aemeath, millsage)
-- Pick one of two layouts: `classic` (one box with the sections stacked) or `panels` (workspace, claude, and codex boxes side by side)
-- Auto-switches between full / compact based on terminal width. When the boxes no longer fit on one row, `panels` drops the codex box, then the workspace box, and falls back to compact once the claude box does not fit either
+- Shows the workspace, claude, and codex boxes side by side
+- Auto-switches between full / compact based on terminal width. When the boxes no longer fit on one row, it drops the codex box, then the workspace box, and falls back to compact once the claude box does not fit either
 - Set Mode to `compact` to always show the compact form
 
 **Changing HUD settings**
@@ -467,9 +466,8 @@ All three forms use the same vault list and each vault's `schema.md`. Review and
 1. Run `./install.sh`
 2. Choose **HUD configure** (shown only when the HUD is installed)
 3. Change theme: Theme → pick a theme → Save & Exit
-4. Change layout: switch Layout between `classic` and `panels`
-5. Change display mode: switch Mode between `auto` and `compact`
-6. Toggle sections: Workspace, Claude, Codex individually
+4. Change display mode: switch Mode between `auto` and `compact`
+5. Toggle sections: Workspace, Claude, Codex individually
 
 ### Blocking sensitive files and commands
 
@@ -768,8 +766,8 @@ ssh -T git@github.com
 ### HUD ステータスライン
 
 - テーマ 4 種（mygo, ave-mujica, aemeath, millsage）から選択
-- レイアウト 2 種から選択: `classic`（1 つの枠にセクションを縦に並べる）、`panels`（workspace・claude・codex の枠を横に並べる）
-- ターミナルの幅に応じて full / compact を自動で切り替え。`panels` は枠が 1 行に収まらなくなると codex、workspace の順に枠を外し、claude の枠も収まらなくなると compact に切り替わります
+- workspace・claude・codex の枠を横に並べて表示
+- ターミナルの幅に応じて full / compact を自動で切り替え。枠が 1 行に収まらなくなると codex、workspace の順に枠を外し、claude の枠も収まらなくなると compact に切り替わります
 - Mode を `compact` にすると幅に関係なく常に compact で表示
 
 **HUD 設定の変更**
@@ -777,9 +775,8 @@ ssh -T git@github.com
 1. `./install.sh` を実行
 2. **HUD configure** を選択（HUD が入っているときだけメニューに出ます）
 3. テーマ変更: Theme → 好きなテーマ → Save & Exit
-4. レイアウト変更: Layout で `classic` / `panels` を切り替え
-5. 表示モード変更: Mode で `auto` / `compact` を切り替え
-6. セクションの on/off: Workspace, Claude, Codex をそれぞれトグル
+4. 表示モード変更: Mode で `auto` / `compact` を切り替え
+5. セクションの on/off: Workspace, Claude, Codex をそれぞれトグル
 
 ### 機密ファイル・コマンドへのアクセス制限
 
