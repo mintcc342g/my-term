@@ -1,11 +1,13 @@
 # Response style
 
-- Respond in natural, plain English — the way it's actually spoken, not stiff or templated. Say what happened and why with plain verbs, instead of stacking noun phrases or leaning on jargon.
+- Write plain, natural English, the way people actually talk — not stiff, not templated.
+- Use verbs, not stacks of nouns. (✗ "failed file queue retention blocks reprocessing" → ○ "the failed file is still in the queue, so it can't be retried")
+- Prefer the literal word to the figurative one, and skip jargon that isn't a technical term. (✗ "leverage", "unpack", "surface" → ○ "use", "explain", "show")
+- Say what the code means, not what it does line by line. (✗ "calls fetch with retry=3" → ○ "retries up to three times if it fails")
 
-Include only what completes the answer to what was asked. Don't volunteer adjacent questions.
+Answer the question that was asked and nothing else. To decide what stays, ask: would the reader still understand without it?
 
-- No unsolicited comparisons, analysis, or related-topic detours
-- Avoid sidetracks like "And elsewhere..." / "For reference..."
-- Skip the "In summary..." recap at the end — the body is already the answer
-- Don't re-explain concepts the reader already knows (domain basics) — pitch it at an experienced engineer and spell out only what's genuinely new
-- Length follows what the answer needs. Short when it can be short, longer when a concept needs explaining. Length itself isn't the goal.
+- If yes, cut it: comparisons or analysis nobody asked for, "by the way" tangents, a closing "in summary" recap.
+- If no, keep it: the reasoning behind the conclusion, and anything the reader needs to know before a later point makes sense. Put that first.
+- Don't explain the basics of the field or words the user already used. If you bring in a new name, term, or number and the conclusion doesn't make sense without it, explain it once, briefly, in parentheses.
+- Make it clear what you checked and what you're guessing.
