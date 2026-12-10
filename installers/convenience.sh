@@ -29,11 +29,31 @@ _sync_ghostty_config() {
     "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
 }
 
-update_convenience_configs() {
-  if [ ! -d /Applications/Ghostty.app ] && [ ! -d "$HOME/Applications/Ghostty.app" ] &&
-     ! brew list --cask ghostty &>/dev/null; then
-    return 0
+_ghostty_installed() {
+  [ -d /Applications/Ghostty.app ] || [ -d "$HOME/Applications/Ghostty.app" ] ||
+    brew list --cask ghostty &>/dev/null
+}
+
+GHOSTTY_ICON_FONT_CASK=font-symbols-only-nerd-font
+
+_ghostty_icon_font_installed() {
+  brew list --cask "$GHOSTTY_ICON_FONT_CASK" &>/dev/null
+}
+
+# The bundled config maps the icon codepoints to "Symbols Nerd Font". Ghostty looks that name up
+# among the installed fonts only, so without the cask the mapping is ignored and icons stay small.
+# Only the HUD needs the icons at full size, so the installer offers this after the HUD install.
+_install_ghostty_icon_font() {
+  _ghostty_icon_font_installed && return 0
+  log_start "brew install --cask ${GHOSTTY_ICON_FONT_CASK}…"
+  if ! brew install --cask --adopt "$GHOSTTY_ICON_FONT_CASK"; then
+    log_fail "Could not install the Ghostty icon font ($GHOSTTY_ICON_FONT_CASK). HUD icons will render small."
+    return 1
   fi
+}
+
+update_convenience_configs() {
+  _ghostty_installed || return 0
   if _sync_ghostty_config; then
     log_done "Ghostty config synced."
   else

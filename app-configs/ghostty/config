@@ -26,6 +26,12 @@ palette = 15=eceff4
 # Font
 font-family = "BitstromWeraNewro Nerd Font Mono"
 font-size = 12
+# Nerd Font icons come from the non-Mono symbols font. A Mono family carries its icons shrunk to
+# one cell, and Ghostty only grows an icon into the blank cell after it when the glyph is not one
+# of those. The Powerline range (U+E0A0-U+E0D7) stays with the main font and Ghostty's sprites.
+# Needs the font-symbols-only-nerd-font cask, which the installer offers after the Claude HUD.
+# Without that font Ghostty ignores this line.
+font-codepoint-map = U+E000-U+E09F,U+E0D8-U+F8FF,U+F0000-U+F1FFF=Symbols Nerd Font
 
 # Cursor & Shell Integration
 cursor-style = block

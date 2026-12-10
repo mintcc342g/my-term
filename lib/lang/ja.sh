@@ -284,4 +284,6 @@ L_AI_ALIAS_PROMPT="%s コマンドの alias を入力してください (デフ�
 L_AI_ALIAS_LABEL="alias: "
 L_AI_INVALID_ALIAS="alias 名が正しくありません。デフォルトの %s を使います。"
 L_AI_HUD_TITLE="HUD ステータスラインをインストールしますか？"
+L_AI_HUD_FONT_TITLE="HUD のアイコン用フォント（Symbols Nerd Font）をインストールしますか？"
+L_AI_HUD_FONT_NOTE="  ${UI_DIM}このフォントがないと、Mono 系フォントでは HUD のアイコンが小さくなります。\n  brew install --cask font-symbols-only-nerd-font でインストールします。${UI_RESET}"
 L_AI_GOFMT_TITLE="Go を検出しました — gofmt フックを Claude に追加しますか？"

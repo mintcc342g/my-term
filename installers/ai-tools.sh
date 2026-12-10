@@ -165,7 +165,8 @@ _install_claude_code() {
     "$L_NO_SKIP"
 
   case "$hud_choice" in
-    0) _install_hud ;;
+    0) _install_hud
+       _offer_hud_icon_font ;;
     *) log_step "skipping HUD install." ;;
   esac
   printf -v "$result_var" '%s' true
@@ -547,6 +548,24 @@ _sync_hud_files() {
   log_done "HUD files synced."
 }
 
+_hud_icon_font_missing() {
+  _ghostty_installed && ! _ghostty_icon_font_installed
+}
+
+# Asked as its own step after the HUD install. A declined or failed font install leaves the HUD
+# usable with small icons, so neither stops the installer.
+_offer_hud_icon_font() {
+  _hud_icon_font_missing || return 0
+  local font_choice=""
+  UI_MENU_NOTE="$L_AI_HUD_FONT_NOTE" ui_menu "$L_AI_HUD_FONT_TITLE" font_choice \
+    "$L_YES" \
+    "$L_NO_SKIP"
+  case "$font_choice" in
+    0) _install_ghostty_icon_font || true ;;
+    *) log_step "skipping the HUD icon font." ;;
+  esac
+}
+
 _install_hud() {
   log_step "install HUD statusline…"
   _migrate_legacy_hud
@@ -573,6 +592,10 @@ update_ai_tools() {
        || [ -f "$HOME/.claude/my-hud/powerline-statusline.sh" ]; then
       _migrate_legacy_hud
       _sync_hud_files
+      # Update installs nothing the user was not asked about, so it only points at the font.
+      if _hud_icon_font_missing; then
+        log_step "HUD icons render small in Ghostty without its icon font: brew install --cask $GHOSTTY_ICON_FONT_CASK"
+      fi
     fi
   else
     log_step "Claude Code not installed — skipping Claude config sync."

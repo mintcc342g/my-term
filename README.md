@@ -194,6 +194,7 @@ ssh -T git@github.com
 ### Ghostty 사용시
 
 - 설정값은 자동으로 `~/.config/ghostty/config`에 셋팅되므로, 원하는 설정값으로 바꿔주세요.
+- 아이콘은 `Symbols Nerd Font`에서 가져오도록 설정돼 있습니다. Ghostty 는 Mono 글꼴에 든 아이콘을 키워 주지 않아서, Ghostty 가 있으면 인스톨러가 HUD 설치 뒤에 이 글꼴(`font-symbols-only-nerd-font`)을 설치할지 묻습니다. 직접 설치하려면 `brew install --cask font-symbols-only-nerd-font`. 글꼴이 없으면 이 설정은 무시되고 아이콘이 작게 나옵니다.
 
 ### 단축키
 
@@ -503,6 +504,7 @@ Closing these gaps requires OS-level blocking, which also breaks tests and `curl
 ### When using Ghostty
 
 - Settings are installed automatically at `~/.config/ghostty/config`. Change them as needed.
+- Icons are mapped to `Symbols Nerd Font`. Ghostty does not enlarge the icons a Mono font carries, so when Ghostty is present the installer asks, right after the HUD install, whether to install that font (`font-symbols-only-nerd-font`). To install it yourself: `brew install --cask font-symbols-only-nerd-font`. Without the font the mapping is ignored and icons render small.
 
 ### Keyboard shortcuts
 
@@ -812,6 +814,7 @@ ssh -T git@github.com
 ### Ghostty を使う場合
 
 - 設定は `~/.config/ghostty/config` に自動で配置されます。必要に応じて変更してください。
+- アイコンは `Symbols Nerd Font` から取るように設定してあります。Ghostty は Mono フォントに入っているアイコンを大きくしないので、Ghostty がある場合は、HUD のインストール後にインストーラーがこのフォント（`font-symbols-only-nerd-font`）を入れるか尋ねます。自分で入れる場合は `brew install --cask font-symbols-only-nerd-font`。フォントがないとこの設定は無視され、アイコンは小さく表示されます。
 
 ### キーボードショートカット
 
