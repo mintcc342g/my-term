@@ -7,6 +7,18 @@ fg() { printf '\033[38;2;%d;%d;%dm' "$1" "$2" "$3"; }
 rst=$'\033[0m'
 bold=$'\033[1m'
 
+# ── Random pick ─────────────────────────────────────────────────
+# Sets PICKED to one of its arguments, chosen at random.
+# Not $RANDOM: bash 3.2 seeds it from the PID, so a fresh process per render gives a regular pattern.
+pick_random() {
+  local byte
+  byte=$(od -An -N1 -tu1 /dev/urandom 2>/dev/null || true)
+  byte="${byte//[[:space:]]/}"
+  [[ "$byte" =~ ^[0-9]+$ ]] || byte=0
+  shift $(( byte % $# ))
+  PICKED="$1"
+}
+
 # ── Bar glyphs (BMP, system fallback) ───────────────────────────
 BAR_FILLED=$'\xe2\x96\xb0'     # U+25B0 black parallelogram
 BAR_EMPTY=$'\xe2\x96\xb1'      # U+25B1 white parallelogram
