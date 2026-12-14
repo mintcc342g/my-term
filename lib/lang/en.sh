@@ -65,6 +65,7 @@ lang_delete_plan() {
   local s="\n"
   s+="   ${UI_RED_BOLD}Will remove:${UI_RESET}\n"
   s+="     ~/.claude/my-hud, my-hooks, my-collab, my-wiki ${UI_DIM}(incl. your HUD theme / collab config)${UI_RESET}\n"
+  s+="     ~/.claude/agents/my-term ${UI_DIM}(your own subagents are kept)${UI_RESET}\n"
   s+="     #-- my-term: blocks in ~/.zshrc, ~/.zprofile, ~/.ssh/config\n"
   s+="     OPTIONAL instruction blocks in ~/.claude/CLAUDE.md\n"
   s+="     Managed Codex AGENTS.md blocks and my-term @wk and blocking hooks and files\n"

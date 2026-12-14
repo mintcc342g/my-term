@@ -66,6 +66,7 @@ lang_delete_plan() {
   local s="\n"
   s+="   ${UI_RED_BOLD}削除するもの:${UI_RESET}\n"
   s+="     ~/.claude/my-hud, my-hooks, my-collab, my-wiki ${UI_DIM}(自分で変えた HUD テーマ・collab 設定を含む)${UI_RESET}\n"
+  s+="     ~/.claude/agents/my-term ${UI_DIM}(自分で作ったサブエージェントは残します)${UI_RESET}\n"
   s+="     ~/.zshrc, ~/.zprofile, ~/.ssh/config の #-- my-term: ブロック\n"
   s+="     ~/.claude/CLAUDE.md の OPTIONAL 指示ブロック\n"
   s+="     Codex AGENTS.md の管理ブロック、my-term の @wk フック・遮断フックとファイル\n"

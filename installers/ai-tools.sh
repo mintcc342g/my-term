@@ -202,6 +202,28 @@ _setup_ai_alias() {
   log_done "alias '${alias_name}=${command_name}' added."
 }
 
+# Claude Code scans ~/.claude/agents recursively, so my-term keeps its
+# subagents in a subdirectory it owns and never touches the user's own.
+# Recreated on every sync so an agent dropped from the repo stops loading.
+_sync_claude_agents() {
+  local agents="$HOME/.claude/agents" dest="$HOME/.claude/agents/my-term"
+  local -a definitions=("$SCRIPT_DIR/my-claude/agents/"*.md)
+  # Subagents are optional, so a symlink skips them instead of stopping the
+  # hook and settings sync that follows.
+  if [ -L "$agents" ] || [ -L "$dest" ]; then
+    log_fail "symlink at $agents or $dest — skipping subagents."
+    return 0
+  fi
+  rm -rf "$dest"
+  if [ ! -e "${definitions[0]}" ]; then
+    log_step "no subagent definitions in the repo — none deployed."
+    return 0
+  fi
+  mkdir -p "$dest"
+  chmod 700 "$dest"
+  cp -f "${definitions[@]}" "$dest/"
+}
+
 _sync_claude_files() {
   log_step "configure claude settings…"
   local _old_umask
@@ -260,6 +282,8 @@ _sync_claude_files() {
   chmod +x "$HOME/.claude/my-collab/"*.sh
   chmod 600 "$HOME/.claude/my-collab/co-agents.json"
   chmod 600 "$HOME/.claude/my-collab/co-directive.md"
+
+  _sync_claude_agents
 
   local settings_merged=true
   _merge_claude_settings || settings_merged=false
@@ -629,7 +653,7 @@ update_ai_tools() {
 
 _has_claude_files() {
   local dir
-  for dir in my-hud my-hooks my-collab my-wiki; do
+  for dir in my-hud my-hooks my-collab my-wiki agents/my-term; do
     [ ! -d "$HOME/.claude/$dir" ] || return 0
   done
   _has_wk_skill "$HOME/.claude/skills/wk" ||
@@ -642,7 +666,7 @@ _has_claude_files() {
 # re-syncs the agents and would NOT restore the removed shell rc / ssh blocks.
 #
 # Removed:
-#   - Owned dirs:  ~/.claude/{my-hud,my-hooks,my-collab,my-wiki} (incl. user-
+#   - Owned dirs:  ~/.claude/{my-hud,my-hooks,my-collab,my-wiki,agents/my-term} (incl. user-
 #                  customized config.json / co-agents.json — true clean slate)
 #   - Marker blocks in ~/.zshrc, ~/.zprofile and ~/.ssh/config (#-- my-term:*),
 #     except the PATH blocks of tools that stay installed (brew, asdf, pyenv)
@@ -695,10 +719,15 @@ delete_ai_tools() {
 # targets are skipped (defense against symlink-swap into a sensitive path).
 _delete_owned_dirs() {
   local d tgt
-  for d in my-hud my-hooks my-collab my-wiki; do
+  for d in my-hud my-hooks my-collab my-wiki agents/my-term; do
     tgt="$HOME/.claude/$d"
     if [ -L "$tgt" ]; then
       log_fail "symlink at $tgt — skipping for safety."
+      continue
+    fi
+    # agents/ is the user's directory, so a symlinked one is not followed either.
+    if [ "$d" = agents/my-term ] && [ -L "$HOME/.claude/agents" ]; then
+      [ ! -e "$tgt" ] || log_fail "symlink at $HOME/.claude/agents — skipping $tgt for safety."
       continue
     fi
     if [ -d "$tgt" ]; then
@@ -706,6 +735,8 @@ _delete_owned_dirs() {
       log_done "removed $tgt"
     fi
   done
+  # agents/ also holds the user's own subagents, so it goes only when empty.
+  rmdir "$HOME/.claude/agents" 2>/dev/null || true
 }
 
 # Strip my-term marker blocks from shell rc files and ~/.ssh/config. All use

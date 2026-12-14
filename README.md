@@ -33,7 +33,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 프로젝트 코드가 바뀌었을 때 실행합니다. 업데이트는 brew 설치와 alias 설정을 건너뛰고 설치된 Claude Code·Codex 설정, Claude HUD, LazyVim 설정을 동기화합니다. LazyVim 설정에 변경이 있으면 기존 설정 디렉터리를 백업한 뒤 프로젝트의 설정 파일을 덮어씁니다.
 
-> ⚠️ `~/.claude/` 안의 `my-hooks/`, `my-collab/` 는 `cp -f` 로 덮어쓰기 때문에 직접 고친 내용은 사라집니다. `CLAUDE.md` 는 인스톨러가 관리하는 블록(`MYTERM:OPTIONAL:...`)만 갱신하고, 그 밖에 직접 쓴 내용은 보존합니다. (HUD `config.json` 과 Claude `settings.json` 은 사용자 변경분을 병합·보존합니다.)
+> ⚠️ `~/.claude/` 안의 `my-hooks/`, `my-collab/` 는 `cp -f` 로 덮어쓰기 때문에 직접 고친 내용은 사라집니다. `agents/my-term/` 은 동기화할 때마다 지우고 새로 만들기 때문에, 그 안에 직접 추가한 파일도 사라집니다. `CLAUDE.md` 는 인스톨러가 관리하는 블록(`MYTERM:OPTIONAL:...`)만 갱신하고, 그 밖에 직접 쓴 내용은 보존합니다. (HUD `config.json` 과 Claude `settings.json` 은 사용자 변경분을 병합·보존합니다.)
 
 **하는 법**
 
@@ -108,6 +108,7 @@ ssh -T git@github.com
 ### 설치 시 자동 처리
 
 - hooks·collab 스크립트 배포 (`~/.claude/my-hooks/`, `~/.claude/my-collab/`)
+- 서브에이전트 정의 배포 (`~/.claude/agents/my-term/`)
 - `settings.json` 의 hooks·permissions 병합
 - 예전에 등록한 `codex mcp-server` MCP 항목과 그 사용량 갱신 훅 정리 (Codex CLI 0.154.0 에서 `mcp-server` 가 없어졌습니다)
 
@@ -121,6 +122,8 @@ ssh -T git@github.com
     { "name": "AnotherAgent", "command": "bash $HOME/.claude/my-collab/another-agent.sh" }
   ]
   ```
+- **scout 서브에이전트**: 코드·문서·설정 등 여러 파일에서 특정 내용이 어디에 있는지 찾는 일은 사용량을 줄이기 위한 일환으로 Haiku 에게 맡깁니다. 서브에이전트 정의 파일은 `my-claude/agents/scout.md` 이고, 설치하면 `~/.claude/agents/my-term/` 에 복사합니다. my-term 전용 디렉터리라서 `~/.claude/agents/` 에 직접 만들어 둔 서브에이전트 파일은 건드리지 않습니다.
+  > ⚠️ 서브에이전트를 직접 만들 때는 정의 파일 맨 위의 `name` 항목에 `scout` 말고 다른 이름을 적어주세요. Claude Code 는 파일 이름이 아니라 이 `name` 항목으로 서브에이전트를 구분합니다. `name` 이 같은 정의 파일이 두 개 있으면 그중 한 파일만 읽어서, 나머지 한 파일의 서브에이전트는 쓸 수 없습니다.
 - **SessionStart 훅**: asdf 언어 환경변수(GOROOT, JAVA_HOME 등)를 Claude Code 세션에 자동 주입합니다.
 - **언어별 자동 포맷팅 훅 (PostToolUse)**: Claude 가 파일을 고치면 해당 언어 표준 포매터를 자동 실행합니다. 현재는 Go(`gofmt`)만 지원하며 다른 언어도 추가할 수 있습니다.
 - 상태줄 보호 훅과 캐시 자동 정리 스크립트가 포함돼 있습니다.
@@ -343,7 +346,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 Update syncs the installed Claude Code and Codex settings, Claude HUD, and LazyVim settings. When LazyVim configuration changes, Update backs up the configuration directory before replacing the files managed by the project. It skips package installation and alias setup.
 
-> ⚠️ Inside `~/.claude/`, `my-hooks/` and `my-collab/` are overwritten with `cp -f`, so any manual edits there are lost. For `CLAUDE.md`, only the installer-managed blocks (`MYTERM:OPTIONAL:...`) are refreshed — anything you wrote outside them is preserved. (The HUD `config.json` and Claude `settings.json` merge and preserve your changes.)
+> ⚠️ Inside `~/.claude/`, `my-hooks/` and `my-collab/` are overwritten with `cp -f`, so any manual edits there are lost. `agents/my-term/` is deleted and recreated on every sync, so files you added there are lost too. For `CLAUDE.md`, only the installer-managed blocks (`MYTERM:OPTIONAL:...`) are refreshed — anything you wrote outside them is preserved. (The HUD `config.json` and Claude `settings.json` merge and preserve your changes.)
 
 **How to**
 
@@ -418,6 +421,7 @@ Syncs the config in `my-claude/` into `~/.claude`.
 ### Handled automatically on install
 
 - Deploys hooks and collab scripts (`~/.claude/my-hooks/`, `~/.claude/my-collab/`)
+- Deploys subagent definitions (`~/.claude/agents/my-term/`)
 - Merges hooks and permissions into `settings.json`
 - Removes the `codex mcp-server` MCP entry and its usage-refresh hook that older versions registered (Codex CLI 0.154.0 removed `mcp-server`)
 
@@ -431,6 +435,8 @@ Syncs the config in `my-claude/` into `~/.claude`.
     { "name": "AnotherAgent", "command": "bash $HOME/.claude/my-collab/another-agent.sh" }
   ]
   ```
+- **scout subagent**: hands the job of finding where specific content lives across many files (code, docs, config) to Haiku as one way to cut usage. Its definition file is `my-claude/agents/scout.md`, which the installer copies to `~/.claude/agents/my-term/`. That folder belongs to my-term, so subagent files you created yourself in `~/.claude/agents/` are never touched.
+  > ⚠️ When you write your own subagent, set the `name` field at the top of its definition file to something other than `scout`. Claude Code tells subagents apart by that `name` field, not by the filename. If two definition files have the same `name`, it reads only one of the files, and the subagent in the other file is unavailable.
 - **SessionStart hook**: injects asdf language environment variables (GOROOT, JAVA_HOME, etc.) into the Claude Code session.
 - **Per-language auto-formatting hook (PostToolUse)**: when Claude edits a file, the language's standard formatter runs automatically. Currently only Go (`gofmt`) is supported; more languages can be added.
 - Includes a statusline-protection hook and a cache auto-cleanup script.
@@ -651,7 +657,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 プロジェクトのコードを更新したら実行します。パッケージのインストールとエイリアス設定を省略し、インストール済みの Claude Code・Codex の設定、Claude の HUD、LazyVim の設定を同期します。LazyVim の設定に変更がある場合は、既存の設定ディレクトリをバックアップしてからプロジェクトで管理するファイルを上書きします。
 
-> ⚠️ `~/.claude/` の中の `my-hooks/`、`my-collab/` は `cp -f` で上書きするので、自分で直した内容は消えます。`CLAUDE.md` はインストーラーが管理するブロック（`MYTERM:OPTIONAL:...`）だけを更新し、それ以外に自分で書いた内容はそのまま残します。（HUD の `config.json` と Claude の `settings.json` はユーザーの変更分をマージして残します。）
+> ⚠️ `~/.claude/` の中の `my-hooks/`、`my-collab/` は `cp -f` で上書きするので、自分で直した内容は消えます。`agents/my-term/` は同期のたびに削除して作り直すので、自分で追加したファイルも消えます。`CLAUDE.md` はインストーラーが管理するブロック（`MYTERM:OPTIONAL:...`）だけを更新し、それ以外に自分で書いた内容はそのまま残します。（HUD の `config.json` と Claude の `settings.json` はユーザーの変更分をマージして残します。）
 
 **やり方**
 
@@ -728,6 +734,7 @@ ssh -T git@github.com
 ### インストール時に自動でやること
 
 - hooks・collab スクリプトの配置（`~/.claude/my-hooks/`、`~/.claude/my-collab/`）
+- サブエージェント定義の配置（`~/.claude/agents/my-term/`）
 - `settings.json` の hooks・permissions のマージ
 - 以前に登録した `codex mcp-server` の MCP 項目と、その使用量更新フックを整理（Codex CLI 0.154.0 で `mcp-server` がなくなりました）
 
@@ -741,6 +748,8 @@ ssh -T git@github.com
     { "name": "AnotherAgent", "command": "bash $HOME/.claude/my-collab/another-agent.sh" }
   ]
   ```
+- **scout サブエージェント**: コード・ドキュメント・設定など、複数のファイルから特定の内容がどこにあるかを探す作業は、使用量を減らすための工夫のひとつとして Haiku に任せます。サブエージェントの定義ファイルは `my-claude/agents/scout.md` で、インストールすると `~/.claude/agents/my-term/` にコピーします。my-term 専用のディレクトリなので、`~/.claude/agents/` に自分で作ったサブエージェントのファイルには触れません。
+  > ⚠️ 自分でサブエージェントを作るときは、定義ファイルの先頭にある `name` 項目を `scout` 以外にしてください。Claude Code はファイル名ではなく、この `name` 項目でサブエージェントを見分けます。`name` が同じ定義ファイルが二つあると、そのうち一つのファイルしか読み込まないので、もう一方のファイルのサブエージェントは使えません。
 - **SessionStart フック**: asdf の言語環境変数（GOROOT、JAVA_HOME など）を Claude Code のセッションに自動で注入します。
 - **言語別の自動フォーマットフック（PostToolUse）**: Claude がファイルを直すと、その言語の標準フォーマッターが自動で走ります。今は Go（`gofmt`）だけ対応していて、他の言語も追加できます。
 - ステータスラインの保護フックと、キャッシュの自動整理スクリプトが含まれています。
