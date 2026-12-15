@@ -1,12 +1,23 @@
 #!/bin/bash
-# Theme: Ave Mujica — blood red throughout, picked against the black of Tomorrow Night Burns
+# Theme: Ave Mujica — blood red throughout, picked against the black of Tomorrow Night Burns,
+# with the moon in the members' colors.
 
 GRAD_START_R=152; GRAD_START_G=32;  GRAD_START_B=40
 GRAD_END_R=169;   GRAD_END_G=88;    GRAD_END_B=90
 
 DECO_ICON=$'\xef\x86\x86'  # crescent moon
 DECO_FMT="%s"
-DECO_USE_GRAD=1
+DECO_USE_GRAD=0
+# The theme is sourced on every render, so the moon flickers between the members' colors.
+MARK_COLORS=(
+  "$(fg 187 153 85)"   # Uika    #BB9955
+  "$(fg 119 153 119)"  # Mutsumi #779977
+  "$(fg 51 85 102)"    # Umiri   #335566
+  "$(fg 170 68 119)"   # Nyamu   #AA4477
+  "$(fg 119 153 204)"  # Sakiko  #7799CC
+)
+pick_random "${MARK_COLORS[@]}"
+DECO_COLOR="$PICKED"
 
 LB="$(fg 160 48 54)"
 FD="$(fg 88 28 32)"
