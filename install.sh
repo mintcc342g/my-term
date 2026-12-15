@@ -106,15 +106,15 @@ while true; do
     menu_items+=("$L_MENU_DELETE"); menu_actions+=("delete")
   fi
 
+  # The theme menu reads themes/themes.json with jq, which Install sets up.
+  if command -v jq &>/dev/null; then
+    menu_items+=("$L_MENU_THEME"); menu_actions+=("theme")
+  fi
+
   # HUD configure menu only when modular HUD is installed.
   # Legacy users won't see this until they run Update once (which migrates).
   if [ -f "$HOME/.claude/my-hud/configure.sh" ]; then
     menu_items+=("$L_MENU_HUD_CONFIG"); menu_actions+=("hud-config")
-  fi
-
-  # The theme menu reads themes/themes.json with jq, which Install sets up.
-  if command -v jq &>/dev/null; then
-    menu_items+=("$L_MENU_THEME"); menu_actions+=("theme")
   fi
 
   menu_items+=("$L_MENU_EXIT");   menu_actions+=("exit")
