@@ -20,6 +20,7 @@ fi
 # ── Source shared UI + installers ───────────────────────────────
 source "$SCRIPT_DIR/lib/ui.sh"
 source "$SCRIPT_DIR/lib/file-edit.sh"
+source "$SCRIPT_DIR/lib/theme.sh"
 source "$SCRIPT_DIR/lib/rc-block.sh"
 source "$SCRIPT_DIR/lib/instructions-block.sh"
 source "$SCRIPT_DIR/lib/permissions.sh"
@@ -54,12 +55,11 @@ run_install_interactive() {
   # Required tools first — declines exit the script entirely.
   install_required
 
-  # oh-my-zsh + newro theme before every other step: oh-my-zsh only writes its
-  # .zshrc template (which supplies `source oh-my-zsh.sh`, compinit, and the
-  # default theme the newro step rewrites) when no .zshrc exists yet — so it has
-  # to run before anything else creates one. newro depends on that template.
+  # oh-my-zsh before every other step: it only writes its .zshrc template (which
+  # supplies `source oh-my-zsh.sh`, compinit, and the default theme its newro
+  # step rewrites) when no .zshrc exists yet — so it has to run before anything
+  # else creates one.
   ui_confirm_if_command brew "$L_STEP_OMZ" install_oh_my_zsh "Homebrew"
-  ui_confirm_if_dir "$HOME/.oh-my-zsh" "$L_STEP_THEME" install_shell_theme "oh-my-zsh"
 
   install_convenience
 
@@ -69,7 +69,29 @@ run_install_interactive() {
   install_ai_tools
 }
 
+# ── Theme menu ──────────────────────────────────────────────────
+# Returns THEME_MENU_CANCELLED when the user backs out, and 1 when an app could not be themed.
+# Neovim needs no step of its own: it reads the saved theme when it starts.
+run_theme_menu() {
+  local picked="" note="" failed=0
+  if _ghostty_config_lacks_theme; then note="$L_THEME_GHOSTTY_NOTE"; fi
+  theme_pick picked "$note" || return
+
+  echo
+  log_start "Applying the $picked theme…"
+  if ! theme_save "$picked"; then
+    log_fail "Could not save the theme to $(theme_state_file)"
+    return 1
+  fi
+  theme_set_hud "$picked" || { log_fail "Could not set the HUD theme."; failed=1; }
+  _apply_ghostty_theme "$picked" || { log_fail "Could not set the Ghostty theme."; failed=1; }
+  _apply_herdr_theme "$picked" || { log_fail "Could not set the Herdr theme."; failed=1; }
+  return "$failed"
+}
+
 # ── Main menu ───────────────────────────────────────────────────
+# my-claude/hud/configure.sh exits with this when the user backs out without saving.
+HUD_CONFIG_CANCELLED=3
 while true; do
   choice=""
   menu_items=()
@@ -90,6 +112,11 @@ while true; do
     menu_items+=("$L_MENU_HUD_CONFIG"); menu_actions+=("hud-config")
   fi
 
+  # The theme menu reads themes/themes.json with jq, which Install sets up.
+  if command -v jq &>/dev/null; then
+    menu_items+=("$L_MENU_THEME"); menu_actions+=("theme")
+  fi
+
   menu_items+=("$L_MENU_EXIT");   menu_actions+=("exit")
 
   ui_menu "$L_MENU_TITLE" choice "${menu_items[@]}"
@@ -102,21 +129,38 @@ while true; do
     update)
       update_choice=""
       UI_MENU_NOTE_BELOW="$L_UPDATE_WARNING" ui_menu "$L_UPDATE_REVIEW_TITLE" update_choice \
-        "$L_UPDATE_BACK" "$L_UPDATE_PROCEED"
+        "$L_MENU_BACK" "$L_UPDATE_PROCEED"
       [ "$update_choice" = 1 ] || continue
       last_action="update"
-      # The first two report their own failure and must not skip what follows.
-      # update_ai_tools runs last and unguarded: `|| true` would switch off
-      # `set -e` inside it, and it relies on that to stop at a failed copy.
+      theme_resave || log_fail "Could not refresh the saved theme."
+      update_shell_theme || log_fail "Could not update the newro prompt."
+      # _deploy_lazyvim_config and update_convenience_configs report their own failure and
+      # must not skip what follows. update_ai_tools runs last and unguarded: `|| true`
+      # would switch off `set -e` inside it, and it relies on that to stop at a failed copy.
       _deploy_lazyvim_config update || true
       update_convenience_configs || true
       update_ai_tools
       break ;;
     delete)       delete_ai_tools ; last_action="${DELETE_LAST_ACTION:-delete}" ; break ;;
     hud-config)
-      last_action="hud-config"
-      # configure.sh reports its own failure; the installer should not die with it.
-      MYTERM_LANG="${MYTERM_LANG:-en}" bash "$SCRIPT_DIR/my-claude/hud/configure.sh" || true
+      hud_status=0
+      MYTERM_LANG="${MYTERM_LANG:-en}" bash "$SCRIPT_DIR/my-claude/hud/configure.sh" || hud_status=$?
+      case "$hud_status" in
+        # configure.sh has just said it saved; without a pause the menu draws over that line
+        # before it can be read.
+        0) ui_pause 1 ;;
+        "$HUD_CONFIG_CANCELLED") ;;
+        # configure.sh reports its own failure, which the menu would draw over.
+        *) exit 1 ;;
+      esac
+      continue ;;
+    theme)
+      theme_status=0
+      run_theme_menu || theme_status=$?
+      [ "$theme_status" = "$THEME_MENU_CANCELLED" ] && continue
+      # The completion screen clears the terminal, which would hide what failed.
+      [ "$theme_status" = 0 ] || exit 1
+      last_action="theme"
       break ;;
     exit)         exit 0 ;;
   esac

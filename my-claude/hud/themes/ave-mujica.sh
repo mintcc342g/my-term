@@ -1,19 +1,19 @@
 #!/bin/bash
-# Theme: Ave Mujica — dark crimson → muted white
+# Theme: Ave Mujica — blood red throughout, picked against the black of Tomorrow Night Burns
 
-GRAD_START_R=85;  GRAD_START_G=12;  GRAD_START_B=30
-GRAD_END_R=190;   GRAD_END_G=185;   GRAD_END_B=185
+GRAD_START_R=152; GRAD_START_G=32;  GRAD_START_B=40
+GRAD_END_R=169;   GRAD_END_G=88;    GRAD_END_B=90
 
 DECO_ICON=$'\xef\x86\x86'  # crescent moon
 DECO_FMT="%s"
 DECO_USE_GRAD=1
 
-LB="$(fg 200 178 180)"
-FD="$(fg 105 50 62)"
+LB="$(fg 160 48 54)"
+FD="$(fg 88 28 32)"
 BOFF="$FD"
-C_WARN="$(fg 150 80 95)"
-C_CRIT="$(fg 170 35 50)"
-C_BAR="$(fg 138 55 68)"
+C_WARN="$(fg 200 95 60)"
+C_CRIT="$(fg 235 40 50)"
+C_BAR="$(fg 136 36 42)"
 
 # Per-icon colors — each theme owns these (currently LB; customize per icon as desired)
 C_ICON_DIR="$LB"

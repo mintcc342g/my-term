@@ -1,0 +1,24 @@
+# Nord in the colors of the newro theme, sRGB calibrated
+background = 2f3440
+foreground = d8dee9
+cursor-color = d8dee9
+cursor-text = 3b4152
+selection-background = 4c566a
+selection-foreground = d8dee9
+bold-color = eceff4
+palette = 0=3b4152
+palette = 1=cf737f
+palette = 2=a4c08c
+palette = 3=eacc8c
+palette = 4=82a0c1
+palette = 5=b38cad
+palette = 6=8ac0d0
+palette = 7=e5e9f0
+palette = 8=4c566a
+palette = 9=cf737f
+palette = 10=a4c08c
+palette = 11=eacc8c
+palette = 12=82a0c1
+palette = 13=b38cad
+palette = 14=91bdbb
+palette = 15=eceff4

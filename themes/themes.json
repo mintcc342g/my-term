@@ -1,0 +1,143 @@
+{
+  "default": "aemeath",
+  "themes": [
+    {
+      "id": "aemeath",
+      "name": "Aemeath",
+      "desc": {
+        "ja": "良い旅を。",
+        "en": "May your path be clear.",
+        "ko": "좋은 여행 되세요."
+      },
+      "apps": {
+        "ghostty": {
+          "theme": "nord(newro ver.)"
+        },
+        "herdr": {
+          "name": "terminal",
+          "pane_fg": "#ECEFF4"
+        },
+        "nvim": {
+          "colorscheme": "onenord"
+        }
+      },
+      "preview": {
+        "terminal": {
+          "bg": "#2f3440",
+          "fg": "#d8dee9",
+          "red": "#cf737f",
+          "green": "#a4c08c",
+          "yellow": "#eacc8c",
+          "blue": "#82a0c1",
+          "cyan": "#8ac0d0",
+          "dim": "#4c566a"
+        },
+        "nvim": {
+          "bg": "#2e3440",
+          "fg": "#c8d0e0",
+          "comment": "#6c7a96",
+          "keyword": "#b988b0",
+          "function": "#81a1c1",
+          "string": "#a3be8c",
+          "number": "#d08f70",
+          "line_nr": "#6c7a96"
+        }
+      }
+    },
+    {
+      "id": "mygo",
+      "name": "MyGO",
+      "desc": {
+        "ja": "迷子でもいい、前へ進め！",
+        "en": "It's okay to be lost, just keep moving forward!",
+        "ko": "미아라도 괜찮아, 앞으로 나아가자!"
+      }
+    },
+    {
+      "id": "ave-mujica",
+      "name": "Ave Mujica",
+      "desc": {
+        "ja": "…ようこそ。Ave Mujicaの世界へ。",
+        "en": "…Welcome to the world of Ave Mujica.",
+        "ko": "…어서오세요, 아베무지카의 세계에."
+      },
+      "apps": {
+        "ghostty": {
+          "theme": "Tomorrow Night Burns"
+        },
+        "herdr": {
+          "name": "terminal",
+          "pane_fg": "#f5f5f5"
+        },
+        "nvim": {
+          "colorscheme": "ashen"
+        }
+      },
+      "preview": {
+        "terminal": {
+          "bg": "#151515",
+          "fg": "#a1b0b8",
+          "red": "#832e31",
+          "green": "#a63c40",
+          "yellow": "#d3494e",
+          "blue": "#fc595f",
+          "cyan": "#ba8586",
+          "dim": "#5d6f71"
+        },
+        "nvim": {
+          "bg": "#121212",
+          "fg": "#b4b4b4",
+          "comment": "#737373",
+          "keyword": "#b14242",
+          "function": "#e5e5e5",
+          "string": "#df6464",
+          "number": "#4a8b8b",
+          "line_nr": "#323232"
+        }
+      }
+    },
+    {
+      "id": "millsage",
+      "name": "Millsage",
+      "desc": {
+        "ja": "両手いっぱいの幸せを、あなたに。",
+        "en": "A handful of happiness, just for you.",
+        "ko": "양손 가득한 행복을, 당신에게."
+      },
+      "apps": {
+        "ghostty": {
+          "theme": "Catppuccin Macchiato"
+        },
+        "herdr": {
+          "name": "terminal",
+          "pane_fg": "#cad3f5"
+        },
+        "nvim": {
+          "colorscheme": "catppuccin-macchiato"
+        }
+      },
+      "preview": {
+        "terminal": {
+          "bg": "#24273a",
+          "fg": "#cad3f5",
+          "red": "#ed8796",
+          "green": "#a6da95",
+          "yellow": "#eed49f",
+          "blue": "#8aadf4",
+          "cyan": "#8bd5ca",
+          "dim": "#5b6078"
+        },
+        "nvim": {
+          "bg": "#24273a",
+          "fg": "#cad3f5",
+          "comment": "#939ab7",
+          "keyword": "#c6a0f6",
+          "function": "#8aadf4",
+          "string": "#a6da95",
+          "number": "#f5a97f",
+          "line_nr": "#494d64"
+        }
+      }
+    }
+  ]
+}

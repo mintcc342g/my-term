@@ -38,9 +38,13 @@ ui_clear_screen() {
 
 # Overwrite the menu in place. Erase only the unused end of each line and
 # the area below the frame so navigation never shows a blank screen.
+# With "nowrap" a line wider than the terminal is cut at its right edge instead of folding onto
+# another row. Auto-wrap goes off and back on within the one write, so that an interrupt cannot
+# leave the terminal with it off.
 ui_draw_menu() {
-  local frame="$1"
-  printf '\033[H%s\033[K\n\033[J' "${frame//$'\n'/$'\033[K\n'}" > /dev/tty
+  local frame="$1" wrap_off="" wrap_on=""
+  if [ "${2:-}" = nowrap ]; then wrap_off=$'\033[?7l' wrap_on=$'\033[?7h'; fi
+  printf '%s\033[H%s\033[K\n\033[J%s' "$wrap_off" "${frame//$'\n'/$'\033[K\n'}" "$wrap_on" > /dev/tty
 }
 
 # ── Read single keypress (arrow keys, enter, q) ────────────────
@@ -113,6 +117,22 @@ ui_show_cursor() {
   printf '\033[?25h' > /dev/tty 2>/dev/null || true
 }
 
+# ── Hold the screen ─────────────────────────────────────────────
+# Usage: ui_pause SECONDS
+# Keys pressed meanwhile are dropped. They would otherwise be echoed onto the screen and then
+# read by the next menu.
+ui_pause() {
+  local old_stty
+  if ! old_stty=$(stty -g < /dev/tty 2>/dev/null); then
+    sleep "$1"
+    return 0
+  fi
+  stty -echo -icanon min 0 time 0 < /dev/tty 2>/dev/null || true
+  sleep "$1"
+  dd bs=1024 count=1 < /dev/tty > /dev/null 2>&1 || true
+  stty "$old_stty" < /dev/tty 2>/dev/null || true
+}
+
 # ── Generic arrow-key menu ──────────────────────────────────────
 # Usage: ui_menu "Title" result_var "item1" "item2" "item3" ...
 # Returns selected index (0-based) in result_var
@@ -122,13 +142,18 @@ ui_show_cursor() {
 #                          redrawn after each change keeps its place
 #   UI_MENU_ADJUST=1       also return on ←/→/Space; UI_MENU_KEY then tells the
 #                          caller which key ended the menu (enter|left|right|space).
+#   UI_MENU_PREVIEW=<function>  print its output below the items. It gets the focused
+#                          index and runs again whenever the focus moves. Only the rows
+#                          that fit on the screen are shown. The whole menu is then drawn
+#                          without wrapping, which is what makes its lines countable as
+#                          rows, so a line wider than the terminal loses its end.
 ui_menu() {
   local title="$1"
   local __result_var="$2"
   shift 2
   local items=("$@")
   local count=${#items[@]}
-  local sel=0 frame
+  local sel=0 frame newlines screen room preview draw_mode
   if [[ "${UI_MENU_START:-}" =~ ^[0-9]+$ ]] && [ "$UI_MENU_START" -lt "$count" ]; then
     sel=$UI_MENU_START
   fi
@@ -180,7 +205,7 @@ ui_menu() {
         local num=$((i + 1))
         local item="${items[$i]}"
         # Items beginning with a UI nav symbol (✗ ✓ ← ↩ →) are navigation actions
-        # (e.g. "← Back", "✓ Save & Exit", "✗ Exit") and render without a numeric
+        # (e.g. "← Back", "✓ Save", "✗ Exit") and render without a numeric
         # prefix. Everything else — including non-ASCII text such as Korean — is a
         # selectable option and gets numbered. (Matching the symbol prefix rather
         # than "first char is non-alnum" keeps Korean items numbered.)
@@ -202,7 +227,21 @@ ui_menu() {
         fi
       done
     )
-    ui_draw_menu "$frame"
+    draw_mode=""
+    if [ -n "${UI_MENU_PREVIEW:-}" ]; then
+      draw_mode=nowrap
+      newlines="${frame//[!$'\n']/}"
+      screen=$(stty size < /dev/tty 2>/dev/null) || screen=0
+      # Besides the frame's own rows, one goes to the blank line above the preview and one to
+      # the cursor, which ends up under the frame.
+      room=$(( ${screen%% *} - (${#newlines} + 1) - 2 ))
+      preview=""
+      if [ "$room" -gt 0 ]; then
+        preview=$("$UI_MENU_PREVIEW" "$sel" | sed -n "1,${room}p") || preview=""
+      fi
+      if [ -n "$preview" ]; then frame+=$'\n\n'"$preview"; fi
+    fi
+    ui_draw_menu "$frame" "$draw_mode"
 
     local key
     key=$(ui_read_key)
@@ -476,8 +515,9 @@ ui_confirm_if_dir() {
 }
 
 # ── Completion banner (clear screen + headline + ASCII art) ────
-# Usage: ui_print_completion <action>   where action ∈ install|update|hud-config
-# Reads $ZSHRC_MODIFIED to decide whether to remind about reloading shell.
+# Usage: ui_print_completion <action>   where action ∈ install|update|theme|delete
+# Reads $ZSHRC_MODIFIED to decide whether to remind about reloading shell, and
+# $GHOSTTY_NEEDS_RELOAD to decide whether a theme change still needs Ghostty reloaded by hand.
 ui_print_completion() {
   local action="${1:-install}"
 
@@ -490,7 +530,7 @@ ui_print_completion() {
   local headline=""
   case "$action" in
     update)      headline="$L_DONE_UPDATE" ;;
-    hud-config)  headline="$L_DONE_HUDCFG" ;;
+    theme)       headline="$L_DONE_THEME" ;;
     delete)      headline="$L_DONE_DELETE" ;;
     install|*)   headline="$L_DONE_INSTALL" ;;
   esac
@@ -503,6 +543,11 @@ ui_print_completion() {
   case "$action" in
     update)
       printf "  ${UI_YELLOW_BOLD}↻${UI_RESET} %s\n\n" "$L_DONE_RESTART_CC"
+      ;;
+    theme)
+      local theme_hint="$L_DONE_THEME_HINT"
+      if [ "${GHOSTTY_NEEDS_RELOAD:-}" = true ]; then theme_hint="$L_DONE_THEME_HINT_GHOSTTY"; fi
+      printf "  ${UI_YELLOW_BOLD}↻${UI_RESET} %s\n\n" "$theme_hint"
       ;;
     delete)
       # Shell rc blocks were removed — advise reloading the shell, then how to

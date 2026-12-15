@@ -4,14 +4,50 @@
 
 _sync_herdr_config() {
   local config="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}"
-  local bundled="$SCRIPT_DIR/app-configs/herdr/config.toml"
+  local themed status=0
 
-  if ! HERDR_CONFIG_PATH="$bundled" herdr config check ||
-     ! _install_app_config "$bundled" "$config"; then
+  themed=$(mktemp) || return 1
+  if ! herdr_config_with_theme "$SCRIPT_DIR/app-configs/herdr/config.toml" "$(theme_active_id)" > "$themed" ||
+     ! HERDR_CONFIG_PATH="$themed" herdr config check ||
+     ! _install_app_config "$themed" "$config"; then
+    status=1
+  fi
+  rm -f "$themed"
+  if [ "$status" -ne 0 ]; then
     log_fail "Could not update Herdr config: $config"
     return 1
   fi
   log_done "Herdr config synced."
+}
+
+_herdr_config_issues() {
+  HERDR_CONFIG_PATH="$1" herdr config check 2>&1 || true
+}
+
+# Rewrites the theme of the installed config, without the backup a full sync makes.
+_apply_herdr_theme() {
+  command -v herdr &>/dev/null || return 0
+  local config="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}" staged
+  if [ -f "$config" ]; then
+    staged=$(mktemp) || return 1
+    # A config that names its theme in another form (theme.name = …) would end up naming it
+    # twice, which Herdr rejects. Compared with the config as it was, so that an issue it
+    # already had does not block the theme.
+    if ! herdr_config_with_theme "$config" "$1" > "$staged"; then
+      rm -f "$staged"
+      return 1
+    fi
+    if [ "$(_herdr_config_issues "$staged")" != "$(_herdr_config_issues "$config")" ]; then
+      rm -f "$staged"
+      log_fail "Herdr would not accept $config with the theme in it, so it was left as it was."
+      return 1
+    fi
+    replace_file_contents "$staged" "$config" || return 1
+  else
+    _sync_herdr_config || return 1
+  fi
+  # Fails when no Herdr server is running, and then there is nothing to reload.
+  herdr server reload-config >/dev/null 2>&1 || true
 }
 
 # @co used to call Codex through `codex mcp-server`, which Codex CLI 0.154.0
@@ -527,8 +563,8 @@ _sync_hud_files() {
   _mirror_sh "$SCRIPT_DIR/my-claude/hud" "$HOME/.claude/my-hud"
   chmod +x "$HOME/.claude/my-hud/"*.sh
   _mirror_sh "$SCRIPT_DIR/my-claude/hud/themes" "$HOME/.claude/my-hud/themes"
-  # theme manifest is JSON (not .sh) → _mirror_sh skips it; copy explicitly
-  cp -f "$SCRIPT_DIR/my-claude/hud/themes/themes.json" "$HOME/.claude/my-hud/themes/" 2>/dev/null || true
+  # The theme list moved to the repo's themes/themes.json, and the HUD no longer reads a copy.
+  rm -f "$HOME/.claude/my-hud/themes/themes.json"
   cp -f "$SCRIPT_DIR/lib/ui.sh" "$HOME/.claude/my-hud/lib/"
   # lang catalog — ui.sh bootstraps i18n from lib/lang next to it, so the
   # deployed copy needs it too (keeps HUD configure.sh working standalone).
@@ -540,11 +576,13 @@ _sync_hud_files() {
     cp -f "$SCRIPT_DIR/my-claude/hud/config.json" "$HOME/.claude/my-hud/config.json"
   fi
 
-  # Persist install language (MYTERM_LANG, set by ui_select_language upfront)
-  # into config.json so standalone configure.sh localizes the theme menu desc.
   local cfg="$HOME/.claude/my-hud/config.json"
-  json_edit "$cfg" --arg l "${MYTERM_LANG:-en}" '.lang = $l' \
-    || log_fail "Could not save the HUD language in $cfg"
+
+  local saved_theme
+  saved_theme=$(theme_saved_id)
+  if [ -n "$saved_theme" ]; then
+    theme_set_hud "$saved_theme" || log_fail "Could not set the HUD theme in $cfg"
+  fi
 
   # Heal a stale theme: if config.theme points at a theme the repo no longer
   # ships (renamed/removed), reset it to the repo's own default. The default is
@@ -674,6 +712,7 @@ _has_claude_files() {
 #   - my-term @wk hooks and wk skills for installed agents
 #   - statusLine + my-term hook entries in ~/.claude/settings.json
 #   - The codex MCP entry my-term added to ~/.claude.json (exact match only)
+#   - The saved theme, ~/.config/my-term/theme.json (the wiki vault list next to it stays)
 #
 # Preserved (never touched):
 #   - ~/.claude/memory  (user-accumulated; install/update never write it)
@@ -710,6 +749,7 @@ delete_ai_tools() {
     _delete_codex_files
   fi
   _delete_rc_blocks
+  theme_forget
   DELETE_LAST_ACTION="delete"
   log_done "Delete complete. Re-run Install to set things up again."
 }

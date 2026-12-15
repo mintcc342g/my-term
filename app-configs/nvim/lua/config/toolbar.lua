@@ -8,16 +8,36 @@ local panel_titles = {
   dapui_console = "Output",
 }
 
+local function highlight_color(group, attribute)
+  return vim.api.nvim_get_hl(0, { name = group, link = false })[attribute]
+end
+
+local function blend(from, to, ratio)
+  local mixed = 0
+  for _, scale in ipairs({ 0x10000, 0x100, 1 }) do
+    local from_channel = math.floor(from / scale) % 0x100
+    local to_channel = math.floor(to / scale) % 0x100
+    mixed = mixed + math.floor(from_channel + (to_channel - from_channel) * ratio + 0.5) * scale
+  end
+  return mixed
+end
+
 function M.setup_colors()
   local function set_colors()
+    -- A transparent colorscheme leaves Normal without a background.
+    local background = highlight_color("Normal", "bg") or 0x2e3440
+    local text = highlight_color("Normal", "fg") or 0xc8d0e0
+    local accent = highlight_color("Function", "fg") or text
+    local bar = blend(background, 0x000000, 0.30)
+    local panel = blend(background, 0x000000, 0.15)
     local colors = {
-      MyTermBar = { fg = "#a0a6b2", bg = "#202329" },
-      MyTermBarPanel = { fg = "#bec5d1", bg = "#272d36", bold = true },
-      MyTermBarSelected = { fg = "#e7f4ff", bg = "#31445a", bold = true },
-      MyTermBarRun = { fg = "#8cdbbc", bg = "#272d36" },
-      MyTermBarStep = { fg = "#a2cfff", bg = "#272d36" },
-      MyTermBarStop = { fg = "#ffa6a0", bg = "#272d36" },
-      MyTermBarDisabled = { fg = "#717987", bg = "#272d36" },
+      MyTermBar = { fg = blend(text, bar, 0.25), bg = bar },
+      MyTermBarPanel = { fg = blend(text, panel, 0.06), bg = panel, bold = true },
+      MyTermBarSelected = { fg = blend(text, 0xffffff, 0.5), bg = blend(panel, accent, 0.20), bold = true },
+      MyTermBarRun = { fg = highlight_color("DiagnosticOk", "fg") or text, bg = panel },
+      MyTermBarStep = { fg = accent, bg = panel },
+      MyTermBarStop = { fg = highlight_color("DiagnosticError", "fg") or text, bg = panel },
+      MyTermBarDisabled = { fg = blend(text, panel, 0.55), bg = panel },
     }
     for group, color in pairs(colors) do
       vim.api.nvim_set_hl(0, group, color)

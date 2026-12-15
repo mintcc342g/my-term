@@ -41,6 +41,23 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 2. `./install.sh` 실행 후 **Update** 를 선택합니다.
 3. 새 Claude Code 또는 Codex 세션을 시작합니다. Codex에서 @wk 방식을 처음 쓸 때는 `/hooks`에서 검토하고 신뢰합니다.
 
+## 테마
+
+`./install.sh` 의 **테마** 메뉴에서 고른 테마 하나가 Claude HUD, Ghostty, Herdr, Neovim 의 색을 함께 바꿉니다. 설치된 것만 바꾸고, 처음에는 aemeath 입니다. 메뉴에서 ↑↓ 로 옮기면 그 테마의 터미널·HUD·Neovim 색을 미리 보여 줍니다.
+
+| 테마 | Ghostty | Neovim |
+|---|---|---|
+| aemeath, mygo | nord(newro ver.) | onenord |
+| ave-mujica | Tomorrow Night Burns | ashen |
+| millsage | Catppuccin Macchiato | catppuccin-macchiato |
+
+- Herdr 는 모든 테마에서 `terminal` 테마를 써서 Ghostty 의 색을 그대로 따릅니다. 테마마다 바뀌는 것은 사이드바의 pane 이름 색뿐입니다.
+- 고른 테마는 `~/.config/my-term/theme.json` 에 저장되고, 업데이트할 때와 나중에 설치하는 도구에도 그 테마가 적용됩니다.
+- Ghostty 와 Herdr 는 테마를 고르면 바로 바뀌고, Neovim 은 다시 열어야 바뀝니다. Ghostty 가 바뀌지 않으면 메뉴의 **Ghostty → Reload Configuration** 으로 설정을 다시 불러옵니다. (`⌘⇧,` 는 my-term 설정에서 Herdr 단축키로 쓰고 있어 Ghostty 설정을 다시 불러오지 않습니다.)
+- Ghostty 를 켜 둔 채로 다른 터미널에서 테마를 바꾸면 macOS 가 그 터미널이 Ghostty 를 제어해도 되는지 물을 수 있습니다. Ghostty 에 설정을 다시 불러오게 하려는 것이고, 거부하면 위 메뉴로 직접 다시 불러오면 됩니다.
+- 쉘 prompt 는 모든 테마에서 newro 이고, 색은 Ghostty 테마를 따릅니다.
+- 테마 목록과 앱별 값은 `themes/themes.json` 에 있습니다.
+
 ## 설치 항목
 
 ### 필수
@@ -53,8 +70,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 각 단계는 필요한 의존성 툴이 없으면 설치하지 않고 자동으로 건너뜁니다.
 
-- **oh-my-zsh + zsh plugins** — syntax-highlighting, autosuggestions
-- **newro theme**
+- **oh-my-zsh + newro theme + zsh plugins** — newro prompt 테마, syntax-highlighting, autosuggestions
 - **각종 도구** — ripgrep, fd, bat, television, tmux, maccy, rectangle, postman, stats, fork, k9s, bun 등
   Antigravity와 LazyVim을 체크박스로 선택. Antigravity는 짧은 실행 명령(symlink)을 등록합니다. LazyVim은 기존 Neovim 설정, 데이터, 상태, 캐시를 고유한 `.bak.*` 경로에 백업하고 공식 스타터를 설치한 뒤 프로젝트의 `app-configs/nvim/lua/` 설정을 적용합니다. 실행 명령은 `nvim`입니다. 이 설정은 입력 모드를 나오면 macOS 입력기를 영문 자판으로 바꾸고, 다시 들어가면 쓰던 입력기로 되돌려서 한글을 쓰다가도 Neovim 명령이 먹히게 합니다.
 - **Git SSH keys (multi-account)** — 디렉토리별로 GitHub 계정 키를 자동 분기 ([자세히](#git-ssh-키-다중-계정))
@@ -150,7 +166,7 @@ ssh -T git@github.com
 
 ### HUD Statusline
 
-- 테마 4종(mygo, ave-mujica, aemeath, millsage) 중 선택
+- 색은 my-term [테마](#테마)를 따릅니다 (mygo, ave-mujica, aemeath, millsage)
 - workspace·claude·codex 상자를 옆으로 나란히 놓습니다
 - 터미널 폭에 따라 full / compact 자동 전환. 상자들이 한 줄에 안 들어가면 codex, workspace 순으로 상자를 빼고, claude 상자도 안 들어가면 compact 로 넘어갑니다
 - Mode 를 `compact` 로 두면 폭과 상관없이 항상 compact 로 표시
@@ -159,9 +175,9 @@ ssh -T git@github.com
 
 1. `./install.sh` 실행
 2. **HUD configure** 선택 (HUD 가 설치돼 있을 때만 메뉴에 보입니다)
-3. 테마 변경: Theme → 원하는 테마 → Save & Exit
-4. 표시 모드 변경: Mode 에서 `auto` / `compact` 전환
-5. 섹션 on/off: Workspace, Claude, Codex 를 각각 토글
+3. 표시 모드 변경: Mode 에서 `auto` / `compact` 전환
+4. 섹션 on/off: Workspace, Claude, Codex 를 각각 토글
+5. Save 로 저장 (저장하면 시작 메뉴로 돌아갑니다)
 
 ### 민감 파일·명령어 접근 차단
 
@@ -197,6 +213,7 @@ ssh -T git@github.com
 ### Ghostty 사용시
 
 - 설정값은 자동으로 `~/.config/ghostty/config`에 셋팅되므로, 원하는 설정값으로 바꿔주세요.
+- 색은 `theme = …` 줄이 정합니다. 기본 테마 `nord(newro ver.)` 의 색은 `~/.config/ghostty/themes/` 에 있고, 설정 파일에 색을 직접 적으면 테마보다 우선합니다.
 - 아이콘은 `Symbols Nerd Font`에서 가져오도록 설정돼 있습니다. Ghostty 는 Mono 글꼴에 든 아이콘을 키워 주지 않아서, Ghostty 가 있으면 인스톨러가 HUD 설치 뒤에 이 글꼴(`font-symbols-only-nerd-font`)을 설치할지 묻습니다. 직접 설치하려면 `brew install --cask font-symbols-only-nerd-font`. 글꼴이 없으면 이 설정은 무시되고 아이콘이 작게 나옵니다.
 
 ### 단축키
@@ -354,6 +371,23 @@ Update syncs the installed Claude Code and Codex settings, Claude HUD, and LazyV
 2. Run `./install.sh` and choose **Update**.
 3. Start a new Claude Code or Codex session. Before first using the Codex @wk hook, review and trust it with `/hooks`.
 
+## Themes
+
+One theme, picked in the **Theme** menu of `./install.sh`, sets the colors of the Claude HUD, Ghostty, Herdr, and Neovim together. Only installed apps are changed, and the first theme is aemeath. Moving through the menu with ↑↓ previews that theme's terminal, HUD, and Neovim colors.
+
+| Theme | Ghostty | Neovim |
+|---|---|---|
+| aemeath, mygo | nord(newro ver.) | onenord |
+| ave-mujica | Tomorrow Night Burns | ashen |
+| millsage | Catppuccin Macchiato | catppuccin-macchiato |
+
+- Herdr uses its `terminal` theme in every theme, so it takes Ghostty's colors. Only the color of the pane name in the sidebar changes per theme.
+- The chosen theme is saved to `~/.config/my-term/theme.json`. Update re-applies it, and so does installing another of these apps later.
+- Ghostty and Herdr change as soon as you pick a theme; reopen Neovim to see it there. If Ghostty does not change, reload its config from the menu (**Ghostty → Reload Configuration**). (`⌘⇧,` is a Herdr shortcut in the my-term config, so it does not reload Ghostty.)
+- If you change the theme from another terminal while Ghostty is running, macOS may ask whether that terminal may control Ghostty. The installer is asking Ghostty to reload its config; if you decline, reload it from the menu above.
+- The shell prompt is newro in every theme; its colors follow the Ghostty theme.
+- The theme list and each app's values live in `themes/themes.json`.
+
 ## What gets installed
 
 ### Required
@@ -366,8 +400,7 @@ Declining the required tools exits the installer immediately.
 
 Each step auto-skips when its dependency isn't present.
 
-- **oh-my-zsh + zsh plugins** — syntax-highlighting, autosuggestions
-- **newro theme**
+- **oh-my-zsh + newro theme + zsh plugins** — the newro prompt theme, syntax-highlighting, autosuggestions
 - **Utilities** — ripgrep, fd, bat, television, tmux, maccy, rectangle, postman, stats, fork, k9s, bun, and more
   choose Antigravity or LazyVim with checkboxes. Antigravity registers a short launch command (symlink). LazyVim backs up existing Neovim config, data, state, and cache to unique `.bak.*` paths and installs the official starter, then applies the Lua configuration from `app-configs/nvim/lua/`. Launch it with `nvim`. The configuration switches macOS to the English layout when you leave Insert mode and restores your previous input source when you return, so Normal-mode keys work after typing Korean, Japanese, or Chinese.
 - **Git SSH keys (multi-account)** — auto-routes GitHub account keys per directory ([details](#git-ssh-keys-multi-account))
@@ -463,7 +496,7 @@ All three forms use the same vault list and each vault's `schema.md`. Review and
 
 ### HUD statusline
 
-- Pick one of four themes (mygo, ave-mujica, aemeath, millsage)
+- Colors follow the my-term [theme](#themes) (mygo, ave-mujica, aemeath, millsage)
 - Shows the workspace, claude, and codex boxes side by side
 - Auto-switches between full / compact based on terminal width. When the boxes no longer fit on one row, it drops the codex box, then the workspace box, and falls back to compact once the claude box does not fit either
 - Set Mode to `compact` to always show the compact form
@@ -472,9 +505,9 @@ All three forms use the same vault list and each vault's `schema.md`. Review and
 
 1. Run `./install.sh`
 2. Choose **HUD configure** (shown only when the HUD is installed)
-3. Change theme: Theme → pick a theme → Save & Exit
-4. Change display mode: switch Mode between `auto` and `compact`
-5. Toggle sections: Workspace, Claude, Codex individually
+3. Change display mode: switch Mode between `auto` and `compact`
+4. Toggle sections: Workspace, Claude, Codex individually
+5. Save with Save, which returns to the start menu
 
 ### Blocking sensitive files and commands
 
@@ -510,6 +543,7 @@ Closing these gaps requires OS-level blocking, which also breaks tests and `curl
 ### When using Ghostty
 
 - Settings are installed automatically at `~/.config/ghostty/config`. Change them as needed.
+- The `theme = …` line sets the colors. The default theme, `nord(newro ver.)`, keeps its colors in `~/.config/ghostty/themes/`, and a color set in the config itself overrides the theme.
 - Icons are mapped to `Symbols Nerd Font`. Ghostty does not enlarge the icons a Mono font carries, so when Ghostty is present the installer asks, right after the HUD install, whether to install that font (`font-symbols-only-nerd-font`). To install it yourself: `brew install --cask font-symbols-only-nerd-font`. Without the font the mapping is ignored and icons render small.
 
 ### Keyboard shortcuts
@@ -665,6 +699,23 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 2. `./install.sh` を実行して **Update** を選びます。
 3. Claude Code または Codex の新しいセッションを開始します。Codex で初めて @wk フックを使う前に `/hooks` を開き、wiki フックを確認して信頼します。
 
+## テーマ
+
+`./install.sh` の **テーマ** メニューで選んだテーマひとつで、Claude HUD、Ghostty、Herdr、Neovim の色をまとめて切り替えます。インストール済みのものだけを変更し、最初は aemeath です。メニューで ↑↓ を押すと、そのテーマのターミナル・HUD・Neovim の色をプレビューします。
+
+| テーマ | Ghostty | Neovim |
+|---|---|---|
+| aemeath, mygo | nord(newro ver.) | onenord |
+| ave-mujica | Tomorrow Night Burns | ashen |
+| millsage | Catppuccin Macchiato | catppuccin-macchiato |
+
+- Herdr はどのテーマでも `terminal` テーマを使い、Ghostty の色にそのまま従います。テーマごとに変わるのはサイドバーの pane 名の色だけです。
+- 選んだテーマは `~/.config/my-term/theme.json` に保存され、アップデート時や、あとから入れたツールにも同じテーマが適用されます。
+- Ghostty と Herdr はテーマを選ぶとすぐに切り替わり、Neovim は開き直すと反映されます。Ghostty が切り替わらないときは、メニューの **Ghostty → Reload Configuration** で設定を再読み込みします。（`⌘⇧,` は my-term の設定で Herdr のショートカットに使っているため、Ghostty の設定は再読み込みされません。）
+- Ghostty を起動したまま別のターミナルでテーマを変えると、そのターミナルが Ghostty を制御してよいかを macOS が尋ねることがあります。Ghostty に設定を再読み込みさせるためのもので、拒否した場合は上のメニューから再読み込みします。
+- シェルのプロンプトはどのテーマでも newro で、色は Ghostty のテーマに従います。
+- テーマの一覧とアプリごとの値は `themes/themes.json` にあります。
+
 ## インストール項目
 
 ### 必須
@@ -677,8 +728,7 @@ source "${HOME}/.zprofile" && source "${HOME}/.zshrc"
 
 各ステップは、必要な依存ツールが無ければインストールせずに自動でスキップします。
 
-- **oh-my-zsh + zsh plugins** — syntax-highlighting, autosuggestions
-- **newro theme**
+- **oh-my-zsh + newro theme + zsh plugins** — newro プロンプトテーマ、syntax-highlighting, autosuggestions
 - **各種ツール** — ripgrep, fd, bat, television, tmux, maccy, rectangle, postman, stats, fork, k9s, bun など
   Antigravity と LazyVim をチェックボックスで選択できます。Antigravity は短い起動コマンド（symlink）を登録します。LazyVim は既存の Neovim の設定、データ、状態、キャッシュをそれぞれ固有の `.bak.*` パスにバックアップしてから公式スターターをインストールした後、プロジェクトの `app-configs/nvim/lua/` にある設定を適用します。`nvim` で起動します。この設定は、挿入モードを抜けると macOS の入力ソースを英字に切り替え、戻ると直前の入力ソースに戻すので、日本語を入力したあとでも Neovim のコマンドが効きます。
 - **Git SSH keys (multi-account)** — ディレクトリごとに GitHub アカウントのキーを自動で振り分け（[詳しく](#ja-git-ssh-keys)）
@@ -776,7 +826,7 @@ ssh -T git@github.com
 
 ### HUD ステータスライン
 
-- テーマ 4 種（mygo, ave-mujica, aemeath, millsage）から選択
+- 色は my-term のテーマに従います（mygo, ave-mujica, aemeath, millsage）
 - workspace・claude・codex の枠を横に並べて表示
 - ターミナルの幅に応じて full / compact を自動で切り替え。枠が 1 行に収まらなくなると codex、workspace の順に枠を外し、claude の枠も収まらなくなると compact に切り替わります
 - Mode を `compact` にすると幅に関係なく常に compact で表示
@@ -785,9 +835,9 @@ ssh -T git@github.com
 
 1. `./install.sh` を実行
 2. **HUD configure** を選択（HUD が入っているときだけメニューに出ます）
-3. テーマ変更: Theme → 好きなテーマ → Save & Exit
-4. 表示モード変更: Mode で `auto` / `compact` を切り替え
-5. セクションの on/off: Workspace, Claude, Codex をそれぞれトグル
+3. 表示モード変更: Mode で `auto` / `compact` を切り替え
+4. セクションの on/off: Workspace, Claude, Codex をそれぞれトグル
+5. Save で保存（保存すると最初のメニューに戻ります）
 
 ### 機密ファイル・コマンドへのアクセス制限
 
@@ -823,6 +873,7 @@ ssh -T git@github.com
 ### Ghostty を使う場合
 
 - 設定は `~/.config/ghostty/config` に自動で配置されます。必要に応じて変更してください。
+- 色は `theme = …` の行で決まります。既定のテーマ `nord(newro ver.)` の色は `~/.config/ghostty/themes/` にあり、設定ファイルに色を直接書くとテーマより優先されます。
 - アイコンは `Symbols Nerd Font` から取るように設定してあります。Ghostty は Mono フォントに入っているアイコンを大きくしないので、Ghostty がある場合は、HUD のインストール後にインストーラーがこのフォント（`font-symbols-only-nerd-font`）を入れるか尋ねます。自分で入れる場合は `brew install --cask font-symbols-only-nerd-font`。フォントがないとこの設定は無視され、アイコンは小さく表示されます。
 
 ### キーボードショートカット

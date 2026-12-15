@@ -2,6 +2,25 @@
 # installers/shell-theme.sh — newro zsh theme
 # source'd by install.sh
 
+# The theme paints the git status on palette color 0, which only some terminal themes keep close
+# to their background. Without it the status sits on the terminal's own background.
+_newro_on_terminal_background() {
+  sed 's/%K{black}//g' "$1"
+}
+
+# Update runs this, so that a prompt installed before that change gets it without another clone.
+update_shell_theme() {
+  local theme="${HOME}/.oh-my-zsh/themes/newro_vcs.zsh-theme" tmp
+  [ -f "$theme" ] && grep -q '%K{black}' "$theme" || return 0
+  tmp=$(mktemp) || return 1
+  if ! _newro_on_terminal_background "$theme" > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  replace_file_contents "$tmp" "$theme" || return 1
+  log_done "newro prompt now draws the git status on the terminal background."
+}
+
 install_shell_theme() {
   log_start "install newro theme…"
 
@@ -26,7 +45,12 @@ install_shell_theme() {
     return 1
   fi
 
-  cp "$tmp_dir/newrovp/newro_vcs.zsh-theme" "${HOME}/.oh-my-zsh/themes/newro_vcs.zsh-theme"
+  if ! _newro_on_terminal_background "$tmp_dir/newrovp/newro_vcs.zsh-theme" \
+       > "${HOME}/.oh-my-zsh/themes/newro_vcs.zsh-theme"; then
+    log_fail "Could not copy the newro theme into oh-my-zsh."
+    rm -rf "$tmp_dir"
+    return 1
+  fi
 
   rm -rf "$tmp_dir"
 

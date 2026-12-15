@@ -45,20 +45,26 @@ return {
     opts = { mode = "topline", max_lines = 3 },
   },
   -- =========================================================================
-  -- 1. 테마 설정 (onenord: Nord 배경 + One Dark 구문 색)
+  -- 1. 테마 설정 (my-term 테마가 colorscheme을 고르고, 저장된 테마가 없으면 onenord)
+  --    colorscheme 플러그인은 lazy.nvim이 그 colorscheme을 적용할 때 불러옵니다.
   -- =========================================================================
   {
     "rmehri01/onenord.nvim",
-    lazy = false,
+    lazy = true,
     priority = 1000,
     opts = {
       styles = { comments = "italic" },
     },
   },
   {
+    "ficd0/ashen.nvim",
+    lazy = true,
+    priority = 1000,
+  },
+  {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "onenord",
+      colorscheme = require("config.theme").colorscheme(),
     },
   },
 

@@ -1,5 +1,5 @@
 [theme]
-name = "nord"
+name = "terminal"
 
 [keys]
 prefix = "ctrl+o"

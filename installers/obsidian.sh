@@ -249,7 +249,7 @@ _pick_wiki() {
   # Seven columns of indent match the "  ❯ 1) " prefix ui_menu puts before each row.
   UI_MENU_HEADER="       ${UI_DIM}${header}${UI_RESET}"$'\n'"       ${UI_DIM}${rule}${UI_RESET}" \
   UI_MENU_NOTE_BELOW=" ${UI_DIM}$3${UI_RESET}" \
-    ui_menu "$2" picked "${rows[@]}" "$L_UPDATE_BACK"
+    ui_menu "$2" picked "${rows[@]}" "$L_MENU_BACK"
   printf -v "$4" '%s' "$(_wiki_name_at "$1" "$picked")"
 }
 

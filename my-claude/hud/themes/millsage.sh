@@ -1,6 +1,7 @@
 #!/bin/bash
 # Theme: millsage — mauve to gray gradient with lavender text and the members' colors as accents.
-# Member colors are toned down to pastels, except the critical red.
+# The usage colors take the members' hues from Catppuccin Macchiato, the terminal theme this one
+# comes with: paler ones were too close to its lavender text to tell apart.
 
 GRAD_START_R=203; GRAD_START_G=166; GRAD_START_B=247
 GRAD_END_R=216;   GRAD_END_G=222;   GRAD_END_B=233
@@ -14,10 +15,10 @@ DECO_COLOR="$PICKED"
 
 LB="$(fg 222 208 246)"
 FD="$(fg 181 181 222)"       # Nagi
-BOFF="$FD"
-C_WARN="$(fg 217 181 217)"   # Houka
-C_CRIT="$(fg 247 118 142)"   # Natsume
-C_BAR="$(fg 175 207 207)"    # Mahoro
+BOFF="$(fg 91 96 120)"
+C_WARN="$(fg 245 189 230)"   # Houka
+C_CRIT="$(fg 237 135 150)"   # Natsume
+C_BAR="$(fg 139 213 202)"    # Mahoro
 
 C_ICON_DIR="$LB"
 C_ICON_GIT="$LB"

@@ -24,9 +24,75 @@ _install_app_config() {
   fi
 }
 
+# Ghostty looks a theme up by file name in themes/ next to its config before its built-in ones.
+_install_ghostty_themes() {
+  local theme_file
+  for theme_file in "$SCRIPT_DIR/app-configs/ghostty/themes"/*; do
+    _install_app_config "$theme_file" \
+      "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/themes/${theme_file##*/}" || return 1
+  done
+}
+
 _sync_ghostty_config() {
-  _install_app_config "$SCRIPT_DIR/app-configs/ghostty/config" \
-    "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
+  local staged status=0
+  _install_ghostty_themes || return 1
+  staged=$(mktemp) || return 1
+  if ! ghostty_config_with_theme "$SCRIPT_DIR/app-configs/ghostty/config" \
+         "$(theme_value "$(theme_active_id)" '.apps.ghostty.theme')" > "$staged" ||
+     ! _install_app_config "$staged" "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"; then
+    status=1
+  fi
+  rm -f "$staged"
+  return "$status"
+}
+
+# True for a config installed before themes: it sets its colors itself, and those would override
+# a theme, so applying one replaces the whole file.
+_ghostty_config_lacks_theme() {
+  local config="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
+  _ghostty_installed && [ -f "$config" ] && ! grep -q '^theme[[:space:]]*=' "$config"
+}
+
+# Asks a running Ghostty to read its config again. Ghostty has a different way in on each OS, so
+# each gets its own function and a line here. Fails where there is none, or when it did not
+# work, and the caller then tells the user to reload by hand. A Ghostty that is not running has
+# nothing to reload, which is not a failure.
+# TODO: Linux — Ghostty's GTK app reloads on SIGUSR2 since 1.2.
+_reload_ghostty_config() {
+  case "$(uname -s)" in
+    Darwin) _reload_ghostty_config_macos ;;
+    *) return 1 ;;
+  esac
+}
+
+# Through Ghostty's AppleScript commands. SIGUSR2 does not work here: the macOS app (1.4) takes
+# the signal without reloading.
+_reload_ghostty_config_macos() {
+  local outcome
+  outcome=$(osascript \
+    -e 'if application "Ghostty" is running then' \
+    -e 'tell application "Ghostty" to perform action "reload_config" on terminal 1' \
+    -e 'else' \
+    -e 'return "not running"' \
+    -e 'end if' 2>/dev/null) || return 1
+  [ "$outcome" = true ] || [ "$outcome" = "not running" ]
+}
+
+# Rewrites the theme line of the installed config, without the backup a full sync makes.
+# Sets GHOSTTY_NEEDS_RELOAD when Ghostty could not be told to pick the change up.
+_apply_ghostty_theme() {
+  _ghostty_installed || return 0
+  local config="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config" staged
+  _install_ghostty_themes || return 1
+  staged=$(mktemp) || return 1
+  if [ -f "$config" ] &&
+     ghostty_config_with_theme "$config" "$(theme_value "$1" '.apps.ghostty.theme')" > "$staged"; then
+    replace_file_contents "$staged" "$config" || return 1
+  else
+    rm -f "$staged"
+    _sync_ghostty_config || return 1
+  fi
+  _reload_ghostty_config || GHOSTTY_NEEDS_RELOAD=true
 }
 
 _ghostty_installed() {

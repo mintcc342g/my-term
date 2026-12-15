@@ -1,5 +1,5 @@
 #!/bin/bash
-# installers/oh-my-zsh.sh — oh-my-zsh + zsh plugins + PATH
+# installers/oh-my-zsh.sh — oh-my-zsh + newro prompt + zsh plugins + PATH
 # source'd by install.sh
 
 install_oh_my_zsh() {
@@ -20,6 +20,9 @@ install_oh_my_zsh() {
       return 1
     fi
   fi
+
+  # The prompt reports its own failure, and the plugins are worth setting up without it.
+  install_shell_theme || true
 
   local ZSHRC="${ZDOTDIR:-$HOME}/.zshrc"
 
