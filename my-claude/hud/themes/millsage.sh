@@ -27,4 +27,7 @@ C_ICON_RESET="$LB"
 C_ICON_SESS="$LB"
 C_ICON_UPSTREAM="$LB"
 
+# The ahead count keeps the neutral value color.
+C_GIT_BEHIND="$(fg "$GRAD_START_R" "$GRAD_START_G" "$GRAD_START_B")"
+
 C_SEP="$FD"

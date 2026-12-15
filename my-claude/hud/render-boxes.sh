@@ -30,7 +30,8 @@ HUD_LBL_CTX='CTX'
 HUD_LBL_CACHE='CACHE'
 HUD_LBL_LEFT='LEFT'
 
-# Values share one neutral gray in every theme; only labels and icons take the theme color.
+# Values share one neutral gray in every theme; only labels, icons and the ahead/behind counts
+# take the theme color.
 HUD_VALUE="$(fg 216 222 233)"
 HUD_SEP="${C_SEP:-$FD}"
 HUD_TOTAL_W=1
@@ -123,11 +124,11 @@ _hud_labeled() {
   _hud_cell_vw=$(( ${#label} + 1 + ${#value} ))
 }
 
-# _hud_icon_value <icon> <icon_color> <value>
+# _hud_icon_value <icon> <icon_color> <value> [<value_color>]
 _hud_icon_value() {
   measure_text "$3"
   icon_cell "$1"
-  _hud_cell="${2}${1}${rst}${ICON_GAP}${HUD_VALUE}${3}${rst}"
+  _hud_cell="${2}${1}${rst}${ICON_GAP}${4:-$HUD_VALUE}${3}${rst}"
   _hud_cell_vw=$(( ICON_CELL_W + VIS_W ))
 }
 
@@ -311,6 +312,7 @@ _hud_fit_workspace() {
 # apart from the branch; the marker and its arrows read as one item.
 _hud_upstream_cell() {
   local marker="" block vw
+  local ahead_color="${C_GIT_AHEAD:-$HUD_VALUE}" behind_color="${C_GIT_BEHIND:-$HUD_VALUE}"
   case "$git_upstream_state" in
     synced)   marker="$ICON_GIT_SYNCED" ;;
     none)     marker="$ICON_GIT_NOUPSTREAM" ;;
@@ -324,14 +326,14 @@ _hud_upstream_cell() {
   vw=$(( 2 + ICON_CELL_W ))
   if [ "$git_upstream_state" = diverged ]; then
     if [ "$git_ahead" -gt 0 ]; then
-      _hud_icon_value "$ICON_GIT_AHEAD" "$HUD_VALUE" "$git_ahead"
+      _hud_icon_value "$ICON_GIT_AHEAD" "$ahead_color" "$git_ahead" "$ahead_color"
       block+="$_hud_cell"; vw=$(( vw + _hud_cell_vw ))
     fi
     if [ "$git_ahead" -gt 0 ] && [ "$git_behind" -gt 0 ]; then
       block+=" "; vw=$(( vw + 1 ))
     fi
     if [ "$git_behind" -gt 0 ]; then
-      _hud_icon_value "$ICON_GIT_BEHIND" "$HUD_VALUE" "$git_behind"
+      _hud_icon_value "$ICON_GIT_BEHIND" "$behind_color" "$git_behind" "$behind_color"
       block+="$_hud_cell"; vw=$(( vw + _hud_cell_vw ))
     fi
   fi
